@@ -6,7 +6,7 @@
  */
 
 // 1) TROQUE esta chave por uma senha sua (só é exigida quando aberto pelo navegador).
-const CHAVE = 'troque-esta-chave';
+const CHAVE = 'ANPNOFILTER';
 
 const BASE = 'https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/issm/';
 const ARQUIVOS = [
