@@ -7,14 +7,24 @@ Os dados são baixados automaticamente dos Dados Abertos da ANP, 4 vezes por dia
 
 | Arquivo | Para que serve |
 |---|---|
-| `index.html` | O painel |
+| `index.php` | Pede a senha e abre o painel |
+| `auth.php` | Controle de acesso (guarda só o *hash* da senha) |
+| `painel.html` | O painel (não abre direto pelo navegador) |
 | `atualizar.php` | Baixa os CSVs da ANP (rodado pelo Cron Job) |
-| `dados.php` | Entrega ao painel os dados baixados |
+| `dados.php` | Entrega os dados ao painel, só para quem entrou com a senha |
 | `dados/classificacao.json` | Tipo e Grupo econômico dos registros já classificados |
 | `.htaccess` | Compactação e proteção de arquivos internos |
 
 Os dados baixados ficam em `painel-dados/`, **fora** do `public_html`, para que um novo
 deploy do GitHub não os apague.
+
+## Acesso com senha
+
+O site só abre com a senha definida em `auth.php` (o arquivo guarda apenas o *hash*, não a senha).
+O acesso fica liberado por 7 dias no mesmo navegador; o botão **Sair** encerra antes.
+Para trocar a senha, gere um novo hash com
+`php -r 'echo password_hash("NOVA_SENHA", PASSWORD_DEFAULT);'` e substitua `SENHA_HASH` em `auth.php`.
+Mantenha o repositório **privado**.
 
 ## Publicar na Hostinger via GitHub
 
@@ -26,7 +36,7 @@ deploy do GitHub não os apague.
 3. **Chave** – no GitHub, edite `atualizar.php` e troque `troque-esta-chave` por uma senha sua.
    O deploy automático leva a mudança para o site.
 4. **Primeira carga** – abra `https://SEUDOMINIO/atualizar.php?chave=SUA_CHAVE`.
-   Devem aparecer cinco linhas `[OK]`. Depois abra `https://SEUDOMINIO`.
+   Devem aparecer cinco linhas `[OK]`. Depois abra `https://SEUDOMINIO` e entre com a senha do painel.
 5. **Cron Job (4x por dia)** – hPanel → Avançado → Cron Jobs → tipo **PHP**:
    - Comando: `/home/uXXXXXXXX/domains/SEUDOMINIO/public_html/atualizar.php`
      (o caminho completo aparece no Gerenciador de Arquivos)

@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incidentes ANP – Painel de análise</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@300;400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{--ink:#1C2B3A;--ink2:#46576a;--mut:#667766;--lime:#F0FAE8;--neon:#7EE23C;--neond:#3f9a14;--line:#d9e8cc;--red:#E53935;--amber:#F5A623;--deep:#1A2E1A}
+*{box-sizing:border-box}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--lime);color:#111;font-family:'Epilogue','Inter','Segoe UI',Arial,sans-serif;font-size:14px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--neon);outline-offset:2px}
+.top{background:var(--ink);color:#fff;padding:26px 40px 22px;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;right:-90px;top:-120px;width:360px;height:300px;background:var(--neon);opacity:.9;border-radius:60% 40% 50% 70%/50% 60% 40% 50%}
+.top>*{position:relative;z-index:1}
+.top h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;max-width:760px}
+.top p{margin:6px 0 0;color:#c9d6e2;font-weight:300;max-width:760px}
+.top .acts{position:absolute;right:40px;bottom:20px;display:flex;gap:10px;z-index:2}
+.btn{border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer;background:#fff;color:var(--ink)}
+.btn.pri{background:var(--deep);color:var(--neon)}
+.btn:hover{filter:brightness(.95)}
+.fbar{position:sticky;top:0;z-index:40;background:rgba(240,250,232,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px 40px 10px}
+.frow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:3px;position:relative}
+.fld>label,.fld>.lb{font-size:11px;font-weight:600;color:var(--mut)}
+.ctl{min-height:38px;height:auto;min-width:120px;border:1.5px solid #cfe3bd;background:#fff;border-radius:10px;padding:0 12px;text-align:left;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:230px}
+.ctl.on{border-color:var(--neond);background:#f3ffe8}
+.ctl .v{font-weight:700;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:4px 0}
+.ctl::after{content:"▾";color:var(--mut);font-size:11px}
+select.ctl{padding-right:6px;min-width:84px}
+select.ctl::after{content:none}
+.panel-dd{position:absolute;top:60px;left:0;width:320px;max-height:380px;background:#fff;border:1.5px solid var(--neond);border-radius:12px;box-shadow:0 12px 30px rgba(28,43,58,.18);display:none;flex-direction:column;z-index:50}
+.panel-dd.open{display:flex}
+.panel-dd .s{margin:10px;height:34px;border:1.5px solid #cfe3bd;border-radius:8px;padding:0 10px}
+.panel-dd .act{display:flex;justify-content:space-between;padding:0 12px 6px;font-size:12px}
+.panel-dd .act button{background:none;border:0;color:var(--neond);font-weight:700;cursor:pointer;padding:2px 0}
+.panel-dd ul{list-style:none;margin:0;padding:0 6px 8px;overflow:auto}
+.panel-dd li label{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer}
+.panel-dd li label:hover{background:var(--lime)}
+.panel-dd li span{flex:1;white-space:normal;overflow-wrap:anywhere}
+.panel-dd li em{font-style:normal;color:var(--mut);font-size:12px}
+.panel-dd input[type=checkbox]{accent-color:#3f9a14;width:16px;height:16px}
+.seg{display:flex;border:1.5px solid #cfe3bd;border-radius:10px;overflow:hidden;background:#fff;height:38px}
+.seg button{border:0;background:none;padding:0 12px;cursor:pointer;font-weight:600;color:var(--ink2);white-space:nowrap}
+.seg button.on{background:var(--neon);color:var(--deep);font-weight:800}
+.q{height:38px;border:1.5px solid #cfe3bd;border-radius:10px;padding:0 12px;width:200px;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;min-height:0}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--deep);color:#fff;border-radius:999px;padding:3px 6px 3px 12px;font-size:12px;font-weight:600}
+.chip button{border:0;background:var(--neon);color:var(--deep);border-radius:50%;width:18px;height:18px;line-height:16px;cursor:pointer;font-weight:900;padding:0}
+main{padding:24px 40px 48px;max-width:1500px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.card{background:#fff;border-radius:14px;border-left:5px solid var(--neon);padding:14px 16px 12px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.card.red{border-left-color:var(--red)}.card.amb{border-left-color:var(--amber)}.card.pet{border-left-color:var(--ink)}
+.card .k{font-size:12px;color:var(--mut);font-weight:600}
+.card .n{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin-top:2px;color:var(--ink)}
+.card .n.sm{font-size:19px;line-height:1.3;padding:5px 0}
+.card .d{font-size:12px;color:var(--ink2);margin-top:2px}
+.up{color:var(--red);font-weight:700}.dn{color:var(--neond);font-weight:700}
+.read{margin:16px 0 0;background:#fff;border:1.5px solid var(--neon);border-radius:14px;padding:14px 20px}
+.read h2{margin:0 0 6px;font-size:14px}
+.read ul{margin:0;padding-left:18px}.read li{margin:3px 0;max-width:110ch}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;min-width:0}
+.panel h2{margin:0;font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.panel .sub{margin:2px 0 10px;font-size:12px;color:var(--mut)}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tools label{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600;cursor:pointer}
+.tools input{accent-color:#3f9a14}
+.grid{display:grid;gap:16px;margin-top:16px}
+.g3{grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+svg text.ax{font-size:11px;fill:#667766;font-family:inherit}
+svg .hit:hover{fill:rgba(126,226,60,.16)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12px;color:var(--ink2)}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hb{display:grid;grid-template-columns:1fr auto;grid-template-areas:'l v' 't t';gap:3px 10px;align-items:center;width:100%;background:none;border:0;padding:4px 6px;border-radius:8px;cursor:pointer;text-align:left}
+.hb:hover{background:var(--lime)}
+.hb.sel{background:#e7fbd3;outline:1.5px solid var(--neond)}
+.hb.dim{opacity:.5}
+.hb .l{grid-area:l;white-space:normal;overflow-wrap:anywhere;font-size:13px}
+.hb .t{grid-area:t;height:10px;background:#eef5e8;border-radius:6px;overflow:hidden}
+.hb .t i{display:block;height:100%;border-radius:6px}
+.hb .v{grid-area:v;font-weight:700;font-size:13px;text-align:right;white-space:nowrap}
+.hb .v small{font-weight:400;color:var(--mut)}
+.empty{color:var(--mut);padding:14px 4px}
+.scroll{overflow:auto}
+table.hm{border-collapse:separate;border-spacing:2px;width:100%;font-size:11.5px}
+table.hm th{font-weight:600;color:var(--mut);padding:2px 4px;text-align:center;white-space:nowrap}
+table.hm th.r{text-align:right;padding-right:8px;color:var(--ink);font-weight:600;white-space:nowrap;position:sticky;left:0;background:#fff}
+table.hm td{text-align:center;padding:5px 3px;border-radius:5px;min-width:34px;font-variant-numeric:tabular-nums}
+table.dt{border-collapse:collapse;width:100%;font-size:13px}
+table.dt th{position:sticky;top:0;background:#fff;text-align:left;font-size:12px;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--neon);white-space:nowrap}
+table.dt th.s{cursor:pointer}
+table.dt td{padding:8px 10px;border-bottom:1px solid #edf3e7;vertical-align:top}
+table.dt td.num{text-align:right;font-variant-numeric:tabular-nums}
+table.dt td.desc{min-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.tblwrap{max-height:760px}
+.novo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--deep);color:#fff;padding:10px 40px;font-weight:600}
+.novo[hidden]{display:none}
+#loader input{display:block;margin-top:14px;font-weight:400}
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px}
+.pill i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.more{display:flex;justify-content:center;gap:10px;margin-top:12px}
+#tip{position:fixed;z-index:100;pointer-events:none;background:var(--deep);color:#fff;border-radius:10px;padding:8px 12px;font-size:12px;line-height:1.5;max-width:300px;display:none;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+#tip b{color:var(--neon)}
+#tip .r{display:flex;justify-content:space-between;gap:14px}
+.foot{margin-top:22px;font-size:12px;color:var(--mut);max-width:120ch}
+#loader{padding:60px 40px;font-weight:700;color:var(--ink)}
+@media(max-width:700px){.top,.fbar,main{padding-left:16px;padding-right:16px}.top .acts{position:static;margin-top:14px}.top::after{width:160px;height:140px;right:-50px;top:-60px;opacity:.9}.top h1{font-size:24px;max-width:75%}.ctl{max-width:none}.panel-dd{width:min(320px,90vw)}html{scroll-padding-top:20px}.fbar{position:static}}
+@media(max-width:700px){.tblwrap{max-height:none}table.dt thead{display:none}table.dt,table.dt tbody,table.dt tr,table.dt td{display:block;width:100%}table.dt tr{border-bottom:2px solid var(--line);padding:10px 0}table.dt td{border:0;padding:3px 2px}table.dt td.num{text-align:left}table.dt td::before{content:attr(data-l);display:block;font-size:11px;font-weight:600;color:var(--mut)}table.dt td:empty{display:none}table.dt td.desc{min-width:0}.novo{padding:10px 16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Incidentes de E&amp;P comunicados à ANP</h1>
+  <p id="sub">Carregando dados…</p>
+  <div class="acts"><button class="btn" id="btnReset">Limpar filtros</button><button class="btn pri" id="btnCsv">Exportar CSV filtrado</button><a class="btn" id="btnSair" href="./?sair=1" hidden style="text-decoration:none">Sair</a></div>
+</header>
+<div class="fbar" id="fbar" hidden>
+  <div class="frow">
+    <div class="fld"><span class="lb">Período (ano)</span><div style="display:flex;gap:6px"><select class="ctl" id="yFrom" aria-label="Ano inicial"></select><select class="ctl" id="yTo" aria-label="Ano final"></select></div></div>
+    <div class="fld" id="f-g"></div>
+    <div class="fld" id="f-e"></div>
+    <div class="fld" id="f-t"></div>
+    <div class="fld" id="f-x"></div>
+    <div class="fld" id="f-m"></div>
+    <div class="fld"><span class="lb">Gravidade</span><div class="seg" id="grav"><button data-v="all" class="on">Todos</button><button data-v="fer">Feridos graves</button><button data-v="fat">Fatalidades</button></div></div>
+    <div class="fld"><label for="q">Buscar no texto</label><input class="q" id="q" type="search" placeholder="ex.: H2S, bomba, Frade"></div>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+<div class="novo" id="novo" hidden><span>Há dados novos da ANP.</span><button class="btn" id="btnNovo" type="button">Atualizar painel</button></div>
+<div id="loader">Carregando dados…</div>
+<main id="app" hidden>
+  <section class="cards" id="cards" aria-label="Indicadores"></section>
+  <section class="read" id="read"></section>
+
+  <section class="panel" style="margin-top:16px">
+    <div class="ph"><div><h2>Evolução dos incidentes</h2><p class="sub" id="evSub"></p></div>
+      <div class="tools">
+        <div class="seg" id="evMode"><button data-v="a" class="on">Anual</button><button data-v="m">Mensal</button></div>
+        <label><input type="checkbox" id="evStack" checked> Empilhar por tipo</label>
+      </div></div>
+    <div id="evChart"></div><div class="lg" id="evLg"></div>
+  </section>
+
+  <section class="grid g3">
+    <div class="panel"><h2>Tipo de incidente</h2><p class="sub">Clique para filtrar. Classificação aproximada por palavras-chave.</p><div id="hbT"></div></div>
+    <div class="panel"><h2>Grupo econômico</h2><p class="sub">Clique para filtrar.</p><div id="hbG"></div></div>
+    <div class="panel"><h2>Empresas (top 10)</h2><p class="sub">Nome atual do CNPJ. Clique para filtrar.</p><div id="hbE"></div></div>
+  </section>
+
+  <section class="grid g2">
+    <div class="panel"><h2>Instalações (top 10)</h2><p class="sub">Unidades com mais comunicações no filtro atual.</p><div id="hbX"></div></div>
+    <div class="panel"><h2>Vítimas graves por ano</h2><p class="sub">Fatalidades e feridos graves comunicados.</p><div id="grChart"></div><div class="lg"><span><i style="background:#E53935"></i>Fatalidades</span><span><i style="background:#F5A623"></i>Feridos graves</span></div></div>
+  </section>
+
+  <section class="grid g2">
+    <div class="panel"><h2>Tipo × ano</h2><p class="sub">Cor proporcional ao pico de cada tipo; o número é a contagem.</p><div class="scroll" id="hm"></div></div>
+    <div class="panel"><h2>Sazonalidade por mês</h2><p class="sub">Total de incidentes por mês do calendário, somando os anos filtrados.</p><div id="seChart"></div></div>
+  </section>
+
+  <section class="panel" style="margin-top:16px">
+    <div class="ph"><div><h2>Registros</h2><p class="sub" id="tbSub"></p></div></div>
+    <div class="scroll tblwrap"><table class="dt"><thead><tr><th class="s" data-s="date">Data ↓</th><th>Grupo</th><th>Empresa</th><th>Instalação</th><th>Tipo</th><th class="s" data-s="fer">Feridos graves</th><th class="s" data-s="fat">Fatalidades</th><th>Descrição</th></tr></thead><tbody id="tbody"></tbody></table></div>
+    <div class="more"><button class="btn" id="btnMore" style="background:var(--deep);color:var(--neon)">Mostrar mais 50</button></div>
+  </section>
+
+  <p class="foot">Fonte: ANP, Dados Abertos (ISSM), arquivo incidentes.csv. Data usada: primeira observação do incidente (ou data de criação do registro quando ausente). “Tipo” e “Grupo econômico” são classificações derivadas a partir do nome da empresa e do texto da descrição, não campos oficiais da ANP: os registros já existentes mantêm a classificação original do analista e os registros novos são classificados automaticamente por palavras-chave; revise antes de uso regulatório. A descrição é exibida na íntegra, exatamente como publicada pela ANP. O último ano é parcial (listras).</p>
+</main>
+<div id="tip"></div>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const fmt=n=>Number(n).toLocaleString('pt-BR');
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const TCOL={'Parada / ESD / Blackout':'#1C2B3A','Vazamento / Derrame':'#4FC3D0','Queda de objeto':'#F5A623','Incêndio / Explosão':'#E53935','Operação de poço / Integridade':'#7B5EA7','Movimentação de carga / Içamento':'#8D6E63','Acidente pessoal (sem lesão grave)':'#F48FB1','Lesão grave':'#9B1C1C','Fatalidade':'#000000','Colisão / Perda de posição / Embarcação':'#00897B','Saúde / Surto':'#9E9E9E','Outros':'#C9CFC4'};
+const GCOL='#1C2B3A';
+let D,R,SS=null,maxY,minY,maxM,minM,minKey,maxKey;
+const S={from:0,to:0,g:new Set(),e:new Set(),t:new Set(),m:new Set(),x:new Set(),grav:'all',q:''};
+const V={mode:'a',stack:true,rows:50,sort:'date'};
+let F=[],FC={};
+
+/* ---------- carregamento dos dados (dados/incidentes.csv, atualizado pelo atualizar.php) ---------- */
+const NRM=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+let STATUS=null;
+function decodeBuf(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf).replace(/^﻿/,'');}catch(e){return new TextDecoder('windows-1252').decode(buf);}}
+function parseCSV(t){
+  const nl=t.indexOf('\n'),first=t.slice(0,nl>0?nl:t.length);
+  const d=[';','\t',','].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0,n=t.length;i<n;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"'&&f==='')q=true;
+    else if(c===d){row.push(f);f='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.length>1||row[0])rows.push(row);row=[];}
+    else f+=c;}
+  if(f||row.length){row.push(f);rows.push(row);}
+  return rows;
+}
+function pdate(s){s=String(s||'');let m=s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/),y,mo,d;
+  if(m){d=+m[1];mo=+m[2];y=+m[3];}else if((m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))){y=+m[1];mo=+m[2];d=+m[3];}else return null;
+  return (y<1990||mo<1||mo>12||d<1||d>31)?null:[y,mo,d];}
+const num=s=>{s=String(s||'').trim();if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?Math.round(n):0;};
+/* Regras para registros novos (os já existentes usam a classificação salva em dados/classificacao.json) */
+const TIPO_RULES=[
+ ['Incêndio / Explosão',/incendio|\bfogo\b|chama|fumaca|explos|extintor|centelh/],
+ ['Saúde / Surto',/\bsurto|diarreia|intoxicacao alimentar|gastroenter/],
+ ['Vazamento / Derrame',/vazament|vazou|derram|contencao|\bmancha|escape|descarte|transbord|extravas|gotejament|descarga (menor|significante|maior) de|sheen|oleosidade|filme oleoso/],
+ ['Queda de objeto',/\bqueda|\bcaiu|cairam|desprend|objeto/],
+ ['Parada / ESD / Blackout',/parada|\besd\d?\b|shutdown|black.?out|emergencial|desarme|\btrip\b|intertravamento|interrupcao|fechamento d[oe]s? poc|perda de gerac|desligament|fora de operac/],
+ ['Acidente pessoal (sem lesão grave)',/\bmao\b|\bdedo|corte|lesao|prensament|torcao|torceu|ferimento|contusao|escoriac|entorse|lesion/],
+ ['Colisão / Perda de posição / Embarcação',/abalro|colisao|colidiu|\bderiv(a|ou)\b|perda de posic|perdeu (a )?posic|drive.?off|drift.?off/],
+ ['Operação de poço / Integridade',/\bpoco|\bbop\b|perfurac|revestimento|\bkick\b|influxo|coluna de|sonda|\bbha\b|torre de perf/],
+ ['Movimentação de carga / Içamento',/guindaste|icament|lingada|movimentacao de carga|\bcarga\b|\brov\b|cesta|guincho/]];
+function tipoDe(desc,fer,fat){if(fat>0)return'Fatalidade';if(fer>0)return'Lesão grave';const d=NRM(desc);for(const[t,re]of TIPO_RULES)if(re.test(d))return t;return'Outros';}
+const GRUPO_RULES=[
+ ['Petrobras',/petrobras|petroleo brasileiro/],['Chevron',/chevron/],['OGX / Dommo',/\bogx|dommo/],['HRT',/\bhrt\b/],
+ ['PRIO',/\bprio\b|petro ?rio|petrorio/],['3R Petroleum',/^3r\b|potiguar e&p/],['Brava Energia',/brava/],['Shell',/shell|\bbg e&p|bg brasil/],
+ ['Equinor',/equinor|statoil/],['TotalEnergies',/total/],['Repsol Sinopec',/repsol/],['ExxonMobil',/exxon/],['BP',/^bp\b|bp energy/],
+ ['BW Energy',/^bw\b/],['Carmo Energy',/carmo/],['Enauta',/enauta|queiroz galvao/],['Eneva',/eneva|parnaiba gas/],['Karoon',/karoon/],
+ ['Maha / Gran Tierra',/tieta|maha|gran tierra/],['Origem Energia',/origem/],['Perenco',/perenco/],['PetroRecôncavo',/^petroreconcavo/],
+ ['Seacrest',/seacrest/],['Trident Energy',/trident/]];
+function grupoDe(nome){const n=NRM(nome).trim();if(!n||n.startsWith('razao social nao informada'))return'Não identificado';for(const[g,re]of GRUPO_RULES)if(re.test(n))return g;return'Outras operadoras';}
+async function getBuf(url,label){
+  const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error(label+': HTTP '+r.status);
+  if(!r.body||!r.body.getReader)return r.arrayBuffer();
+  const rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#loader').textContent=`Baixando ${label}… ${(got/1048576).toFixed(1).replace('.',',')} MB`;}
+  const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length;}return out.buffer;
+}
+/* No servidor os dados vêm de dados.php (pasta fora do site); na prévia, de dados/ */
+let SRC='dados.php?f=';
+async function fetchStatus(){for(const s of ['dados.php?f=','dados/']){try{const r=await fetch(s+'status.json'+(s.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});
+  if(r.status===401){location.reload();return null;}
+  if(r.ok&&(r.headers.get('content-type')||'').includes('json')){SRC=s;return await r.json();}}catch(e){}}SRC='dados/';return null;}
+async function loadData(fileBuf){
+  let C=null;
+  STATUS=fileBuf?null:await fetchStatus();
+  for(const s of [SRC,'dados.php?f=','dados/']){try{const r=await fetch(s+'classificacao.json',{cache:'no-cache'});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){C=await r.json();break;}}catch(e){}}
+  const v=STATUS&&STATUS.arquivos&&STATUS.arquivos['incidentes.csv']&&STATUS.arquivos['incidentes.csv'].hash;
+  const buf=fileBuf||await getBuf(SRC+'incidentes.csv'+(v?(SRC.includes('?')?'&':'?')+'v='+v.slice(0,10):''),'incidentes.csv');
+  $('#loader').textContent='Organizando registros…';await new Promise(r=>setTimeout(r,20));
+  return buildD(parseCSV(decodeBuf(buf)),C);
+}
+function buildD(rows,C){
+  if(rows.length<2)throw new Error('arquivo vazio');
+  const h=rows[0].map(x=>NRM(x).replace(/[^a-z0-9]+/g,'_'));
+  const col=(...res)=>{for(const re of res){const i=h.findIndex(x=>re.test(x));if(i>=0)return i;}return -1;};
+  const I={n:col(/^numero$/),e:col(/^empresa/),c:col(/^cnpj/),dc:col(/criacao/),x:col(/^instalacao/),dp:col(/primeira_observacao/),
+    fer:col(/feridos_graves/),fat:col(/fatalidades/),d:col(/descricao/)};
+  if(I.n<0||I.d<0)throw new Error('o arquivo não parece ser o incidentes.csv da ANP');
+  const g=v=>(v||'').trim();
+  // nome mais recente de cada CNPJ (= “nome atual”)
+  const cur={};
+  for(let k=1;k<rows.length;k++){const r=rows[k],cn=g(r[I.c]).replace(/\D/g,''),nm=g(r[I.e]);if(!cn||!nm)continue;
+    const dt=pdate(r[I.dc])||pdate(r[I.dp]),kk=dt?dt[0]*1e4+dt[1]*100+dt[2]:0;if(!cur[cn]||kk>=cur[cn][0])cur[cn]=[kk,nm];}
+  const pools={g:[],e:[],t:[],i:[]},idx={g:new Map(),e:new Map(),t:new Map(),i:new Map()};
+  const id=(p,v)=>{let j=idx[p].get(v);if(j===undefined){j=pools[p].length;pools[p].push(v);idx[p].set(v,j);}return j;};
+  const seen=new Set(),out=[];let mx=0;
+  for(let k=1;k<rows.length;k++){const r=rows[k],n=g(r[I.n]);if(!n||seen.has(n))continue;
+    const dt=pdate(r[I.dp])||pdate(r[I.dc]);if(!dt)continue;seen.add(n);
+    const fer=num(r[I.fer]),fat=num(r[I.fat]),desc=g(r[I.d]),raw=g(r[I.e]),cn=g(r[I.c]).replace(/\D/g,'');
+    let gn,en,tn;const s=C&&C.m&&C.m[n];
+    if(s){gn=C.g[s[0]];en=C.e[s[1]];tn=C.t[s[2]];}
+    else{en=(cn&&cur[cn]&&cur[cn][1])||raw||('Razão social não informada'+(cn?' (CNPJ '+cn+')':''));gn=grupoDe(raw||en);tn=tipoDe(desc,fer,fat);}
+    const kk=dt[0]*1e4+dt[1]*100+dt[2];if(kk>mx)mx=kk;
+    out.push([dt[0],dt[1],dt[2],id('g',gn),id('e',en),id('t',tn),fer,fat,id('i',g(r[I.x])||'Não informada'),desc,n]);}
+  if(!out.length)throw new Error('nenhum registro com data');
+  const ms=String(mx);
+  return{g:pools.g,e:pools.e,t:pools.t,i:pools.i,r:out,max:ms.slice(0,4)+'-'+ms.slice(4,6)+'-'+ms.slice(6,8)};
+}
+function fmtDT(s){try{return new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});}catch(e){return s;}}
+
+const tcol=n=>TCOL[n]||'#9E9E9E';
+function key(r){return r[0]*10000+r[1]*100+r[2];}
+function dstr(r){return String(r[2]).padStart(2,'0')+'/'+String(r[1]).padStart(2,'0')+'/'+r[0];}
+function buildSS(){SS=R.map(r=>(r[9]+' '+D.i[r[8]]+' '+D.e[r[4]]+' '+D.g[r[3]]+' '+r[10]).toLowerCase());}
+function pass(k,ex){
+  const r=R[k];
+  if(r[0]<S.from||r[0]>S.to)return false;
+  if(ex!=='m'&&S.m.size&&!S.m.has(r[1]))return false;
+  if(ex!=='g'&&S.g.size&&!S.g.has(r[3]))return false;
+  if(ex!=='e'&&S.e.size&&!S.e.has(r[4]))return false;
+  if(ex!=='t'&&S.t.size&&!S.t.has(r[5]))return false;
+  if(ex!=='x'&&S.x.size&&!S.x.has(r[8]))return false;
+  if(S.grav==='fer'&&!(r[6]>0))return false;
+  if(S.grav==='fat'&&!(r[7]>0))return false;
+  if(S.q){if(!SS)buildSS();if(SS[k].indexOf(S.q)<0)return false;}
+  return true;
+}
+function compute(){
+  F=[];FC={g:new Int32Array(D.g.length),e:new Int32Array(D.e.length),t:new Int32Array(D.t.length),x:new Int32Array(D.i.length),m:new Int32Array(13)};
+  const N=R.length;
+  for(let k=0;k<N;k++){
+    const r=R[k];
+    if(pass(k))F.push(k);
+    if(pass(k,'g'))FC.g[r[3]]++;
+    if(pass(k,'e'))FC.e[r[4]]++;
+    if(pass(k,'t'))FC.t[r[5]]++;
+    if(pass(k,'x'))FC.x[r[8]]++;
+    if(pass(k,'m'))FC.m[r[1]]++;
+  }
+}
+/* ---------- multi-select ---------- */
+const MS={};
+function makeMS(id,label,setKey,names,facetKey,opts){
+  const host=$('#f-'+id);
+  host.innerHTML=`<span class="lb">${label}</span><button class="ctl" type="button" aria-haspopup="listbox"><span class="v">Todos</span></button>
+  <div class="panel-dd"><input class="s" type="search" placeholder="Buscar…" aria-label="Buscar em ${esc(label)}"><div class="act"><span class="cnt"></span><button type="button" class="clr">Limpar</button></div><ul></ul></div>`;
+  const btn=host.querySelector('.ctl'),dd=host.querySelector('.panel-dd'),inp=host.querySelector('.s'),ul=host.querySelector('ul');
+  const o={host,btn,dd,inp,ul,setKey,names,facetKey,opts:opts||{}};
+  MS[id]=o;
+  btn.addEventListener('click',()=>{const was=dd.classList.contains('open');closeAll();if(!was){dd.classList.add('open');renderList(o);inp.focus();}});
+  inp.addEventListener('input',()=>renderList(o));
+  host.querySelector('.clr').addEventListener('click',()=>{S[setKey].clear();update();});
+  ul.addEventListener('change',e=>{const v=+e.target.dataset.v;if(e.target.checked)S[setKey].add(v);else S[setKey].delete(v);update(true);});
+}
+function closeAll(){Object.values(MS).forEach(o=>o.dd.classList.remove('open'));}
+function renderList(o){
+  const fc=FC[o.facetKey],set=S[o.setKey],q=o.inp.value.trim().toLowerCase();
+  let items=[];
+  for(let i=0;i<o.names.length;i++){const c=fc[i]||0;if(c>0||set.has(i)){const nm=o.opts.fmt?o.opts.fmt(i):o.names[i];if(!q||nm.toLowerCase().includes(q))items.push([i,nm,c]);}}
+  if(o.opts.keepOrder)items.sort((a,b)=>a[0]-b[0]);else items.sort((a,b)=>(set.has(b[0])-set.has(a[0]))||b[2]-a[2]);
+  const lim=o.opts.limit||400,tot=items.length;items=items.slice(0,lim);
+  o.ul.innerHTML=items.map(([i,nm,c])=>`<li><label><input type="checkbox" data-v="${i}" ${set.has(i)?'checked':''}><span title="${esc(nm)}">${esc(nm)}</span><em>${fmt(c)}</em></label></li>`).join('')||'<li class="empty">Nada encontrado</li>';
+  o.dd.querySelector('.cnt').textContent=tot>lim?`mostrando ${lim} de ${fmt(tot)}`:`${fmt(tot)} opções`;
+}
+function msLabel(o){
+  const set=S[o.setKey],v=o.btn.querySelector('.v');
+  if(!set.size){v.textContent='Todos';o.btn.classList.remove('on');}
+  else{o.btn.classList.add('on');v.textContent=set.size===1?(o.opts.fmt?o.opts.fmt([...set][0]):o.names[[...set][0]]):set.size+' selecionados';}
+}
+/* ---------- helpers ---------- */
+function niceMax(mx){const raw=Math.max(mx,1)/4;const mag=Math.pow(10,Math.floor(Math.log10(raw)));let step=[1,2,2.5,5,10].map(f=>f*mag).find(s=>s>=raw);step=Math.max(1,step);return {ymax:step*4,step};}
+const tip=$('#tip');
+document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(t){tip.innerHTML=t.dataset.tip;tip.style.display='block';}});
+document.addEventListener('mousemove',e=>{if(tip.style.display==='block'){const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+14,innerWidth-w-8)+'px';tip.style.top=(e.clientY+16)+'px';}});
+document.addEventListener('mouseout',e=>{if(e.target.closest&&e.target.closest('[data-tip]'))tip.style.display='none';});
+document.addEventListener('click',e=>{if(!e.target.closest('.fld'))closeAll();});
+
+function stacked(el,cats,series,o){
+  o=o||{};
+  const W=Math.max(300,el.clientWidth||700),H=o.h||270,m={l:46,r:10,t:10,b:28};
+  const iw=W-m.l-m.r,ih=H-m.t-m.b,n=cats.length;
+  if(!n){el.innerHTML='<div class="empty">Sem dados no período.</div>';return;}
+  const tot=cats.map((_,i)=>series.reduce((s,x)=>s+x.vals[i],0));
+  let mx=Math.max(1,...tot);if(o.line)mx=Math.max(mx,...o.line.filter(v=>v!=null));
+  const {ymax,step}=niceMax(mx);
+  const bw=iw/n,gap=n>80?0.08:n>30?0.18:0.3;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(o.aria||'Gráfico')}"><defs><pattern id="hatch${o.id||''}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="rgba(255,255,255,.6)"/></pattern></defs>`;
+  for(let k=0;k<=4;k++){const v=k*step,y=m.t+ih-v/ymax*ih;s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="#e3eed9"/><text class="ax" x="${m.l-6}" y="${y+4}" text-anchor="end">${fmt(v)}</text>`;}
+  cats.forEach((c,i)=>{
+    const x=m.l+i*bw+bw*gap/2,w=bw*(1-gap);let y=m.t+ih;
+    series.forEach(sr=>{const v=sr.vals[i];if(!v)return;const h=v/ymax*ih;y-=h;s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h,.6).toFixed(1)}" fill="${sr.color}"/>`;});
+    if(o.partialLast&&i===n-1&&tot[i]>0){const h=tot[i]/ymax*ih;s+=`<rect x="${x.toFixed(1)}" y="${(m.t+ih-h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="url(#hatch${o.id||''})"/>`;}
+    if(o.sel&&o.sel(i))s+=`<rect x="${(m.l+i*bw).toFixed(1)}" y="${m.t}" width="${bw.toFixed(1)}" height="${ih}" fill="none" stroke="#7EE23C" stroke-width="2.5" rx="3"/>`;
+    const lb=o.xl?o.xl(i):c;if(lb)s+=`<text class="ax" x="${(m.l+i*bw+bw/2).toFixed(1)}" y="${H-8}" text-anchor="middle">${lb}</text>`;
+    s+=`<rect class="hit" ${o.onClick?'style="cursor:pointer"':''} x="${(m.l+i*bw).toFixed(1)}" y="${m.t}" width="${bw.toFixed(1)}" height="${ih}" fill="transparent" data-i="${i}" data-tip="${esc(o.tip?o.tip(i,tot[i]):`<b>${c}</b><br>${fmt(tot[i])}`)}"/>`;
+  });
+  if(o.line){let pts=[];o.line.forEach((v,i)=>{if(v!=null)pts.push((m.l+i*bw+bw/2).toFixed(1)+','+(m.t+ih-v/ymax*ih).toFixed(1));});if(pts.length>1)s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#111" stroke-width="2" stroke-dasharray="5 3" pointer-events="none"/>`;}
+  s+='</svg>';el.innerHTML=s;
+  el.onclick=o.onClick?e=>{const t=e.target.closest('[data-i]');if(t)o.onClick(+t.dataset.i);}:null;
+}
+function hbars(el,items,cfg){
+  const mx=Math.max(1,...items.map(i=>i.val)),tot=cfg.total||1;
+  const any=items.some(i=>i.sel);
+  el.innerHTML=items.length?items.map(it=>`<button class="hb ${it.sel?'sel':''} ${any&&!it.sel?'dim':''}" data-k="${it.key}" title="${esc(it.label)}"><span class="l">${esc(it.label)}</span><span class="t"><i style="width:${Math.max(1.5,it.val/mx*100).toFixed(1)}%;background:${it.color||GCOL}"></i></span><span class="v">${fmt(it.val)} <small>${(it.val/tot*100).toFixed(1).replace('.',',')}%</small></span></button>`).join(''):'<div class="empty">Sem dados.</div>';
+  el.onclick=e=>{const b=e.target.closest('.hb');if(!b)return;const k=+b.dataset.k,set=S[cfg.set];if(set.has(k))set.delete(k);else set.add(k);update();};
+}
+/* ---------- render ---------- */
+function render(){
+  const n=F.length;
+  const lastKey=maxKey;
+  let fat=0,fer=0;const cT=new Int32Array(D.t.length);
+  const yc={};
+  for(const k of F){const r=R[k];fat+=r[7];fer+=r[6];cT[r[5]]++;}
+  const maxD=new Date(D.max+'T00:00:00');
+  const k12=lastKey-10000,k24=lastKey-20000;
+  let l12=0,p12=0;for(const k of F){const kk=key(R[k]);if(kk>k12)l12++;else if(kk>k24)p12++;}
+  // months in period
+  const y0=Math.max(S.from,minY),y1=Math.min(S.to,maxY);
+  let m0=(y0===minY)?minM:1,m1=(y1===maxY)?maxM:12;
+  let nMonths=Math.max(1,(y1-y0)*12+(m1-m0)+1);
+  if(n){const fr=R[F[F.length-1]];nMonths=Math.max(1,(y1*12+m1)-(fr[0]*12+fr[1])+1);}
+  let tpTop=-1;for(let i=0;i<cT.length;i++)if(tpTop<0||cT[i]>cT[tpTop])tpTop=i;
+  const dl=p12?((l12-p12)/p12*100):null;
+  const dtxt=p12===0?(l12?'sem base anterior':'—'):`<span class="${dl>0?'up':'dn'}">${dl>0?'▲':'▼'} ${Math.abs(dl).toFixed(0)}%</span> vs. 12 meses anteriores (${fmt(p12)})`;
+  const fatEv=F.filter(k=>R[k][7]>0).length;
+  $('#cards').innerHTML=
+   `<div class="card pet"><div class="k">Incidentes</div><div class="n">${fmt(n)}</div><div class="d">${(n/R.length*100).toFixed(1).replace('.',',')}% da base completa</div></div>`+
+   `<div class="card red"><div class="k">Fatalidades</div><div class="n">${fmt(fat)}</div><div class="d">${fmt(fatEv)} ocorrência(s)</div></div>`+
+   `<div class="card amb"><div class="k">Feridos graves</div><div class="n">${fmt(fer)}</div><div class="d">${n?(fer/n*100).toFixed(1).replace('.',','):'0'} por 100 incidentes</div></div>`+
+   `<div class="card"><div class="k">Média mensal</div><div class="n">${n?(n/nMonths).toFixed(1).replace('.',','):'0'}</div><div class="d">em ${nMonths} meses (do 1º registro do filtro)</div></div>`+
+   `<div class="card"><div class="k">Últimos 12 meses</div><div class="n">${fmt(l12)}</div><div class="d">${dtxt}</div></div>`+
+   `<div class="card"><div class="k">Tipo mais frequente</div><div class="n sm">${n&&tpTop>=0?esc(D.t[tpTop]):'—'}</div><div class="d">${n&&tpTop>=0?(cT[tpTop]/n*100).toFixed(1).replace('.',',')+'% dos incidentes':''}</div></div>`;
+  // reading
+  const byY={};for(const k of F){const y=R[k][0];byY[y]=(byY[y]||0)+1;}
+  const full=Object.keys(byY).map(Number).filter(y=>y<maxY&&y>minY);
+  let li=[];
+  if(!n)li.push('Nenhum registro com os filtros atuais.');
+  else{
+    li.push(`<b>${esc(D.t[tpTop])}</b> é o tipo predominante (${(cT[tpTop]/n*100).toFixed(0)}%).`);
+    if(full.length>1){const pk=full.reduce((a,b)=>byY[b]>byY[a]?b:a);li.push(`Maior volume anual (anos completos): <b>${pk}</b>, com ${fmt(byY[pk])} incidentes.`);}
+    if(p12)li.push(`Últimos 12 meses: ${fmt(l12)} incidentes, ${l12>=p12?'alta':'queda'} de ${Math.abs(dl).toFixed(0)}% frente aos 12 meses anteriores.`);
+    const lf=F.find(k=>R[k][7]>0);
+    if(lf!==undefined){const r=R[lf];li.push(`Última fatalidade no filtro: ${dstr(r)}, ${esc(D.e[r[4]])}, ${esc(D.i[r[8]])}.`);}
+  }
+  $('#read').innerHTML='<h2>Leitura rápida</h2><ul>'+li.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+  renderEvolution(maxD);
+  // hbars (facet counts: own filter excluded)
+  const tt=FC.t.reduce((a,b)=>a+b,0),tg=FC.g.reduce((a,b)=>a+b,0),te=FC.e.reduce((a,b)=>a+b,0),tx=FC.x.reduce((a,b)=>a+b,0);
+  const top=(arr,names,set,k,col)=>[...arr.keys()].filter(i=>arr[i]>0||set.has(i)).sort((a,b)=>arr[b]-arr[a]).slice(0,k).map(i=>({key:i,label:names[i],val:arr[i],sel:set.has(i),color:col?col(i):GCOL}));
+  hbars($('#hbT'),top(FC.t,D.t,S.t,12,i=>tcol(D.t[i])),{set:'t',total:tt});
+  hbars($('#hbG'),top(FC.g,D.g,S.g,10),{set:'g',total:tg});
+  hbars($('#hbE'),top(FC.e,D.e,S.e,10),{set:'e',total:te});
+  hbars($('#hbX'),top(FC.x,D.i,S.x,10),{set:'x',total:tx});
+  renderGrav();renderHeat();renderSeason();renderTable();
+}
+function yearsRange(){const a=[];for(let y=Math.max(S.from,minY);y<=Math.min(S.to,maxY);y++)a.push(y);return a;}
+function renderEvolution(maxD){
+  const el=$('#evChart');const T=D.t.length;
+  let cats=[],cnt=[],lab,tipF,xl,onClick,sel,partial=true;
+  const partYear=maxD.getMonth()<11||maxD.getDate()<31;
+  if(V.mode==='a'){
+    const ys=yearsRange();cats=ys;cnt=ys.map(()=>new Array(T).fill(0));
+    for(const k of F){const r=R[k];const i=r[0]-ys[0];if(i>=0&&i<ys.length)cnt[i][r[5]]++;}
+    xl=i=>String(ys[i]);
+    onClick=i=>{if(S.from===ys[i]&&S.to===ys[i]){S.from=minY;S.to=maxY;}else{S.from=S.to=ys[i];}update();};
+    sel=i=>S.from===S.to&&S.from===ys[i];
+    partial=partYear&&ys.length&&ys[ys.length-1]===maxY;
+    $('#evSub').textContent='Clique em uma barra para isolar o ano. Barra listrada = ano parcial (dados até '+maxD.toLocaleDateString('pt-BR')+').';
+  }else{
+    const y0=Math.max(S.from,minY),y1=Math.min(S.to,maxY);
+    let a=y0*12+((y0===minY)?minM:1)-1,b=y1*12+((y1===maxY)?maxM:12)-1;
+    const nm=b-a+1;cats=[];for(let i=0;i<nm;i++){const v=a+i;cats.push([Math.floor(v/12),v%12+1]);}
+    cnt=cats.map(()=>new Array(T).fill(0));
+    for(const k of F){const r=R[k];const i=(r[0]*12+r[1]-1)-a;if(i>=0&&i<nm)cnt[i][r[5]]++;}
+    xl=i=>cats[i][1]===1?String(cats[i][0]):'';
+    onClick=null;sel=null;partial=true;
+    $('#evSub').textContent='Barras mensais; linha tracejada = média móvel de 12 meses. Último mês parcial (listrado).';
+  }
+  const names=V.mode==='a'?cats:cats.map(c=>MES[c[1]-1]+'/'+c[0]);
+  let series;
+  if(V.stack){
+    const order=[...Array(T).keys()].sort((x,y)=>cnt.reduce((s,c)=>s+c[y],0)-cnt.reduce((s,c)=>s+c[x],0));
+    series=order.filter(t=>cnt.some(c=>c[t]>0)).map(t=>({name:D.t[t],color:tcol(D.t[t]),vals:cnt.map(c=>c[t]),t}));
+  }else series=[{name:'Total',color:'#1C2B3A',vals:cnt.map(c=>c.reduce((a,b)=>a+b,0)),t:-1}];
+  const totals=cnt.map(c=>c.reduce((a,b)=>a+b,0));
+  let line=null;if(V.mode==='m'){line=totals.map((_,i)=>i<11?null:totals.slice(i-11,i+1).reduce((a,b)=>a+b,0)/12);}
+  const tipFn=(i,tot)=>{const parts=series.filter(s=>V.stack&&s.vals[i]>0).sort((a,b)=>b.vals[i]-a.vals[i]).map(s=>`<div class="r"><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color};margin-right:5px"></i>${esc(s.name)}</span><b>${fmt(s.vals[i])}</b></div>`).join('');
+    let fat=0,fer=0;return `<b>${esc(names[i])}</b> — ${fmt(tot)} incidentes${line&&line[i]!=null?'<br>Média móvel 12m: '+line[i].toFixed(1).replace('.',','):''}${parts?'<hr style="border:0;border-top:1px solid #355">'+parts:''}`;};
+  stacked(el,names,series,{id:'ev',partialLast:partial,xl,onClick,sel,line,tip:tipFn,aria:'Evolução de incidentes',h:300});
+  $('#evLg').innerHTML=V.stack?series.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join(''):'';
+}
+function renderGrav(){
+  const ys=yearsRange(),a=ys.map(()=>[0,0]);
+  for(const k of F){const r=R[k],i=r[0]-ys[0];if(i>=0&&i<ys.length){a[i][0]+=r[7];a[i][1]+=r[6];}}
+  stacked($('#grChart'),ys.map(String),[{name:'Fatalidades',color:'#E53935',vals:a.map(x=>x[0])},{name:'Feridos graves',color:'#F5A623',vals:a.map(x=>x[1])}],{id:'gr',h:250,aria:'Vítimas graves por ano',tip:(i,t)=>`<b>${ys[i]}</b><div class="r"><span>Fatalidades</span><b>${fmt(a[i][0])}</b></div><div class="r"><span>Feridos graves</span><b>${fmt(a[i][1])}</b></div>`,partialLast:ys.length&&ys[ys.length-1]===maxY});
+}
+function renderSeason(){
+  const c=new Array(12).fill(0);for(const k of F)c[R[k][1]-1]++;
+  stacked($('#seChart'),MES,[{name:'Incidentes',color:'#1C2B3A',vals:c}],{id:'se',h:250,aria:'Sazonalidade',tip:(i,t)=>`<b>${MES[i]}</b><br>${fmt(c[i])} incidentes`});
+}
+function renderHeat(){
+  const ys=yearsRange(),T=D.t.length,g=[...Array(T)].map(()=>new Array(ys.length).fill(0));
+  for(const k of F){const r=R[k],i=r[0]-ys[0];if(i>=0&&i<ys.length)g[r[5]][i]++;}
+  const order=[...Array(T).keys()].filter(t=>g[t].some(v=>v>0)).sort((a,b)=>g[b].reduce((x,y)=>x+y,0)-g[a].reduce((x,y)=>x+y,0));
+  if(!order.length){$('#hm').innerHTML='<div class="empty">Sem dados.</div>';return;}
+  const col=(f)=>{const a=[240,250,232],b=[26,46,26];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')})`;};
+  let h='<table class="hm"><thead><tr><th></th>'+ys.map(y=>`<th>${y}</th>`).join('')+'<th>Total</th></tr></thead><tbody>';
+  for(const t of order){const mx=Math.max(...g[t]);h+=`<tr><th class="r"><span class="pill"><i style="background:${tcol(D.t[t])}"></i>${esc(D.t[t])}</span></th>`+g[t].map((v,i)=>{const f=v?0.12+0.88*Math.pow(v/mx,.8):0;return `<td style="background:${v?col(f):'#f6faf2'};color:${f>.55?'#fff':'#1A2E1A'}" data-tip="${esc(`<b>${esc(D.t[t])}</b><br>${ys[i]}: ${fmt(v)}`)}">${v||''}</td>`;}).join('')+`<td><b>${fmt(g[t].reduce((a,b)=>a+b,0))}</b></td></tr>`;}
+  $('#hm').innerHTML=h+'</tbody></table>';
+}
+function sortedF(){
+  if(V.sort==='date')return F;
+  const f=F.slice(),ix=V.sort==='fer'?6:7;f.sort((a,b)=>R[b][ix]-R[a][ix]||key(R[b])-key(R[a]));return f;
+}
+function renderTable(){
+  const arr=sortedF(),show=arr.slice(0,V.rows);
+  $('#tbSub').textContent=`${fmt(F.length)} registros no filtro. Mostrando ${fmt(Math.min(V.rows,F.length))}, com a descrição completa.`;
+  $('#tbody').innerHTML=show.map(k=>{const r=R[k];return `<tr><td data-l="Data">${dstr(r)} <small style="color:var(--mut)">${esc(r[10])}</small></td><td data-l="Grupo">${esc(D.g[r[3]])}</td><td data-l="Empresa">${esc(D.e[r[4]])}</td><td data-l="Instalação">${esc(D.i[r[8]])}</td><td data-l="Tipo"><span class="pill"><i style="background:${tcol(D.t[r[5]])}"></i>${esc(D.t[r[5]])}</span></td><td class="num" data-l="Feridos graves">${r[6]||''}</td><td class="num" data-l="Fatalidades">${r[7]||''}</td><td class="desc" data-l="Descrição">${esc(r[9])}</td></tr>`;}).join('')||'<tr><td colspan="8" class="empty">Nenhum registro com os filtros atuais.</td></tr>';
+  $('#btnMore').style.display=F.length>V.rows?'':'none';
+}
+function renderChips(){
+  const c=[];
+  if(S.from!==minY||S.to!==maxY)c.push(['Período: '+(S.from===S.to?S.from:S.from+'–'+S.to),()=>{S.from=minY;S.to=maxY;}]);
+  [['g','Grupo',D.g],['e','Empresa',D.e],['t','Tipo',D.t],['x','Instalação',D.i]].forEach(([k,l,nm])=>S[k].forEach(i=>c.push([l+': '+nm[i],()=>S[k].delete(i)])));
+  S.m.forEach(i=>c.push(['Mês: '+MES[i-1],()=>S.m.delete(i)]));
+  if(S.grav!=='all')c.push(['Gravidade: '+(S.grav==='fer'?'feridos graves':'fatalidades'),()=>{S.grav='all';}]);
+  if(S.q)c.push(['Texto: “'+S.q+'”',()=>{S.q='';$('#q').value='';}]);
+  const box=$('#chips');box.innerHTML='';
+  c.forEach(([t,fn])=>{const s=document.createElement('span');s.className='chip';s.innerHTML=esc(t)+'<button type="button" aria-label="Remover filtro">×</button>';s.querySelector('button').onclick=()=>{fn();update();};box.appendChild(s);});
+}
+function update(keepOpen){
+  compute();
+  Object.values(MS).forEach(o=>{msLabel(o);if(o.dd.classList.contains('open')&&keepOpen!==false)renderList(o);});
+  $('#yFrom').value=S.from;$('#yTo').value=S.to;
+  document.querySelectorAll('#grav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.grav));
+  renderChips();render();
+}
+function csv(){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=['Número;Data;Grupo econômico;Empresa;Instalação;Tipo;Feridos graves;Fatalidades;Descrição'];
+  for(const k of F){const r=R[k];lines.push([q(r[10]),dstr(r),q(D.g[r[3]]),q(D.e[r[4]]),q(D.i[r[8]]),q(D.t[r[5]]),r[6],r[7],q(r[9])].join(';'));}
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='incidentes_ANP_filtrado.csv';document.body.appendChild(a);a.click();a.remove();
+}
+function resetAll(){S.from=minY;S.to=maxY;['g','e','t','m','x'].forEach(k=>S[k].clear());S.grav='all';S.q='';$('#q').value='';V.rows=50;update();}
+async function init(){
+  await new Promise(r=>setTimeout(r,40));
+  try{D=await loadData();}catch(err){
+    const L=$('#loader');L.innerHTML='';L.append('Não foi possível carregar os dados do servidor ('+err.message+'). Selecione o arquivo incidentes.csv baixado da ANP:');
+    const inp=document.createElement('input');inp.type='file';inp.accept='.csv,text/csv';L.append(inp);
+    inp.onchange=async()=>{if(!inp.files[0])return;try{D=await loadData(await inp.files[0].arrayBuffer());boot();}catch(e2){L.firstChild.textContent='Erro: '+e2.message+'. Tente outro arquivo:';}};
+    return;}
+  boot();
+}
+function boot(){
+  R=D.r;R.sort((a,b)=>key(b)-key(a));
+  minY=Infinity;maxY=0;R.forEach(r=>{if(r[0]<minY)minY=r[0];if(r[0]>maxY)maxY=r[0];});
+  minM=12;maxM=1;R.forEach(r=>{if(r[0]===minY&&r[1]<minM)minM=r[1];if(r[0]===maxY&&r[1]>maxM)maxM=r[1];});
+  maxKey=key(R[0]);
+  S.from=minY;S.to=maxY;
+  const mxd=new Date(D.max+'T00:00:00');
+  $('#sub').textContent=`${fmt(R.length)} registros, de ${minY} a ${maxY}. Dados até ${mxd.toLocaleDateString('pt-BR')}. Fonte: ANP, Dados Abertos (ISSM).`+(STATUS&&STATUS.verificado_em?` Última verificação automática: ${fmtDT(STATUS.verificado_em)}.`:'');
+  const ys=[];for(let y=minY;y<=maxY;y++)ys.push(y);
+  const opt=ys.map(y=>`<option value="${y}">${y}</option>`).join('');$('#yFrom').innerHTML=opt;$('#yTo').innerHTML=opt;
+  $('#yFrom').onchange=e=>{S.from=+e.target.value;if(S.to<S.from)S.to=S.from;update();};
+  $('#yTo').onchange=e=>{S.to=+e.target.value;if(S.from>S.to)S.from=S.to;update();};
+  makeMS('g','Grupo econômico','g',D.g,'g',{});
+  makeMS('e','Empresa','e',D.e,'e',{});
+  makeMS('t','Tipo de incidente','t',D.t,'t',{});
+  makeMS('x','Instalação','x',D.i,'x',{limit:150});
+  makeMS('m','Mês','m',['',...MES],'m',{keepOrder:true,fmt:i=>MES[i-1]});
+  MS.m.names=['',...MES];
+  document.querySelectorAll('#grav button').forEach(b=>b.onclick=()=>{S.grav=b.dataset.v;update();});
+  let tq;$('#q').addEventListener('input',e=>{clearTimeout(tq);tq=setTimeout(()=>{S.q=e.target.value.trim().toLowerCase();update();},250);});
+  $('#btnReset').onclick=resetAll;$('#btnCsv').onclick=csv;
+  $('#btnMore').onclick=()=>{V.rows+=50;renderTable();};
+  document.querySelector('table.dt thead').onclick=e=>{const th=e.target.closest('th.s');if(!th)return;V.sort=th.dataset.s;V.rows=50;document.querySelectorAll('th.s').forEach(t=>t.textContent=t.textContent.replace(/ ↓$/,''));th.textContent+=' ↓';renderTable();};
+  document.querySelectorAll('#evMode button').forEach(b=>b.onclick=()=>{V.mode=b.dataset.v;document.querySelectorAll('#evMode button').forEach(x=>x.classList.toggle('on',x===b));renderEvolution(new Date(D.max+'T00:00:00'));});
+  $('#evStack').onchange=e=>{V.stack=e.target.checked;renderEvolution(new Date(D.max+'T00:00:00'));};
+  let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(F)render();},150);});
+  $('#loader').hidden=true;$('#app').hidden=false;$('#fbar').hidden=false;
+  update(false);
+  if(SRC==='dados.php?f=')$('#btnSair').hidden=false;
+  if(STATUS){const alt=STATUS.alterado_em;setInterval(async()=>{const st=await fetchStatus();if(st&&st.alterado_em&&st.alterado_em!==alt)$('#novo').hidden=false;},30*60*1000);
+    $('#btnNovo').onclick=()=>location.reload();}
+}
+window.addEventListener('error',function(e){var l=document.getElementById('loader');if(l&&!l.hidden)l.textContent='Erro ao montar o painel: '+(e.message||e);});
+init().catch(function(e){var l=document.getElementById('loader');l.hidden=false;l.textContent='Erro ao montar o painel: '+(e&&e.message||e);});
+})();
+</script>
+</body>
+</html>
