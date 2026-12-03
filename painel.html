@@ -103,6 +103,9 @@ table.dt td.desc{min-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;lin
 .novo[hidden]{display:none}
 .aviso{background:#FFF4E0;color:#7a4b00;border-bottom:1px solid #F5A623;padding:9px 40px;font-weight:600;font-size:13px}
 .aviso[hidden]{display:none}
+.tp{font-size:11.5px;color:var(--ink2);margin-top:3px;line-height:1.35}
+.tp b{font-weight:700}
+.tp .mt{color:var(--neond);font-weight:700;cursor:help;white-space:nowrap}
 .prel{display:inline-block;background:#FFF4E0;color:#7a4b00;border:1px solid #F5A623;border-radius:999px;font-size:10.5px;font-weight:700;padding:0 6px;margin-left:4px;white-space:nowrap}
 #loader input{display:block;margin-top:14px;font-weight:400}
 .pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px}
@@ -130,9 +133,12 @@ table.dt td.desc{min-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;lin
     <div class="fld" id="f-g"></div>
     <div class="fld" id="f-e"></div>
     <div class="fld" id="f-t"></div>
+    <div class="fld" id="f-a"></div>
+    <div class="fld" id="f-v"></div>
+    <div class="fld" id="f-c"></div>
     <div class="fld" id="f-x"></div>
     <div class="fld" id="f-m"></div>
-    <div class="fld"><span class="lb">Gravidade</span><div class="seg" id="grav"><button data-v="all" class="on">Todos</button><button data-v="fer">Feridos graves</button><button data-v="fat">Fatalidades</button></div></div>
+    <div class="fld"><span class="lb">Vítimas</span><div class="seg" id="grav"><button data-v="all" class="on">Todos</button><button data-v="fer">Feridos graves</button><button data-v="fat">Fatalidades</button></div></div>
     <div class="fld"><label for="q">Buscar no texto</label><input class="q" id="q" type="search" placeholder="ex.: H2S, bomba, Frade"></div>
   </div>
   <div class="chips" id="chips"></div>
@@ -154,9 +160,14 @@ table.dt td.desc{min-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;lin
   </section>
 
   <section class="grid g3">
-    <div class="panel"><h2>Tipo de incidente</h2><p class="sub">Clique para filtrar. Classificação aproximada por palavras-chave.</p><div id="hbT"></div></div>
+    <div class="panel"><h2>Categoria do incidente</h2><p class="sub">Pior caso entre os tipos comunicados à ANP. Clique para filtrar.</p><div id="hbT"></div></div>
     <div class="panel"><h2>Grupo econômico</h2><p class="sub">Clique para filtrar.</p><div id="hbG"></div></div>
     <div class="panel"><h2>Empresas (top 10)</h2><p class="sub">Nome atual do CNPJ. Clique para filtrar.</p><div id="hbE"></div></div>
+  </section>
+
+  <section class="grid g2">
+    <div class="panel"><h2>Tipo ANP (top 15)</h2><p class="sub">Tipologia oficial da ANP do pior caso de cada incidente. Clique para filtrar.</p><div id="hbA"></div></div>
+    <div class="panel"><h2>Gravidade ANP (pior caso)</h2><p class="sub">Gravidade e classe definidas pela ANP para o tipo de pior caso. Clique para filtrar.</p><div id="hbV"></div><div style="height:14px"></div><div id="hbC"></div></div>
   </section>
 
   <section class="grid g2">
@@ -171,11 +182,11 @@ table.dt td.desc{min-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;lin
 
   <section class="panel" style="margin-top:16px">
     <div class="ph"><div><h2>Registros</h2><p class="sub" id="tbSub"></p></div></div>
-    <div class="scroll tblwrap"><table class="dt"><thead><tr><th class="s" data-s="date">Data ↓</th><th>Grupo</th><th>Empresa</th><th>Instalação</th><th>Tipo</th><th class="s" data-s="fer">Feridos graves</th><th class="s" data-s="fat">Fatalidades</th><th>Descrição</th></tr></thead><tbody id="tbody"></tbody></table></div>
+    <div class="scroll tblwrap"><table class="dt"><thead><tr><th class="s" data-s="date">Data ↓</th><th>Grupo</th><th>Empresa</th><th>Instalação</th><th>Tipo (pior caso)</th><th class="s" data-s="fer">Feridos graves</th><th class="s" data-s="fat">Fatalidades</th><th>Descrição</th></tr></thead><tbody id="tbody"></tbody></table></div>
     <div class="more"><button class="btn" id="btnMore" style="background:var(--deep);color:var(--neon)">Mostrar mais 50</button></div>
   </section>
 
-  <p class="foot">Fonte: ANP, Dados Abertos (ISSM), arquivo incidentes.csv. Os incidentes recentes que ainda não foram publicados nesse arquivo vêm do painel Power BI público da ANP e aparecem marcados como “preliminar”; quando chegam ao CSV oficial, passam a ser exibidos a partir dele. Data usada: primeira observação do incidente (ou data de criação do registro quando ausente). “Tipo” e “Grupo econômico” são classificações derivadas a partir do nome da empresa e do texto da descrição, não campos oficiais da ANP: os registros já existentes mantêm a classificação original do analista e os registros novos são classificados automaticamente por palavras-chave; revise antes de uso regulatório. A descrição é exibida na íntegra, exatamente como publicada pela ANP. O último ano é parcial (listras).</p>
+  <p class="foot">Fonte: ANP, Dados Abertos (ISSM), arquivo incidentes.csv. Os incidentes recentes que ainda não foram publicados nesse arquivo vêm do painel Power BI público da ANP e aparecem marcados como “preliminar”; quando chegam ao CSV oficial, passam a ser exibidos a partir dele. Data usada: primeira observação do incidente (ou data de criação do registro quando ausente). “Tipo ANP”, “Gravidade ANP” e a classe (acidente ou quase acidente) vêm da tipologia oficial da ANP (incidentes-tipo.csv). Quando o incidente tem mais de um tipo, vale o pior caso: maior gravidade da ANP, depois acidente antes de quase acidente; fatalidades e feridos graves informados no incidente também contam. A “Categoria” agrupa os tipos oficiais para os gráficos. Incidentes antigos registrados só como “Reclassificação” aparecem como “Sem tipologia ANP”. O “Grupo econômico” é derivado do nome da empresa e não é campo oficial da ANP. A descrição é exibida na íntegra, exatamente como publicada pela ANP. O último ano é parcial (listras).</p>
 </main>
 <div id="tip"></div>
 <script>
@@ -185,10 +196,17 @@ const $=s=>document.querySelector(s);
 const fmt=n=>Number(n).toLocaleString('pt-BR');
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-const TCOL={'Parada / ESD / Blackout':'#1C2B3A','Vazamento / Derrame':'#4FC3D0','Queda de objeto':'#F5A623','Incêndio / Explosão':'#E53935','Operação de poço / Integridade':'#7B5EA7','Movimentação de carga / Içamento':'#8D6E63','Acidente pessoal (sem lesão grave)':'#F48FB1','Lesão grave':'#9B1C1C','Fatalidade':'#000000','Colisão / Perda de posição / Embarcação':'#00897B','Saúde / Surto':'#9E9E9E','Outros':'#C9CFC4'};
+const CATS=["Fatalidade", "Ferimento", "Perda de controle de poço", "Incêndio / Explosão", "Falha estrutural ou de sistema crítico", "Eventos navais / transporte", "Descarga / Descarte", "Perda de contenção / Vazamento", "Poço e barreiras", "Interrupção > 24 h", "Saúde / Surto", "Queda de objetos", "Quase acidente de alto potencial", "Parada emergencial / ESD", "Outros", "Sem tipologia ANP"];
+const TIPOS_ANP=["Abalroamento menor", "Abalroamento significante", "Adernamento", "Afundamento de equipamento ou material", "Afundamento ou naufrágio de instalação ou embarcação", "Aprisionamento de coluna", "Constatação de mancha de origem indeterminada", "Descarga maior de fluido de perfuração, completação ou intervenção em poços", "Descarga maior de material com alto potencial de dano", "Descarga maior de substância nociva ou perigosa", "Descarga maior de água de injeção", "Descarga maior de água oleosa", "Descarga maior de água produzida", "Descarga maior de óleo", "Descarga menor de fluido de perfuração, completação ou intervenção em poços", "Descarga menor de material com alto potencial de dano", "Descarga menor de substância nociva ou perigosa", "Descarga menor de água de injeção", "Descarga menor de água oleosa", "Descarga menor de água produzida", "Descarga menor de óleo", "Descarga significante de fluido de perfuração, completação ou intervenção em poços", "Descarga significante de material com alto potencial de dano", "Descarga significante de substância nociva ou perigosa", "Descarga significante de água de injeção", "Descarga significante de água oleosa", "Descarga significante de água produzida", "Descarga significante de óleo", "Descarte fora de especificação de fluidos de perfuração, completação, intervenção ou cascalhos", "Descarte fora de especificação de água produzida", "Desconexão de emergência", "Detonação acidental de explosivos", "Explosão de atmosfera explosiva", "Explosão mecânica", "Falha da barreira primária na perfuração ou intervenção em poços (kick)", "Falha de elemento do conjunto solidário de barreira (CSB)", "Falha de sistema crítico de segurança operacional", "Falha do sistema de ancoragem", "Falha estrutural em instalação offshore", "Falha estrutural em poço", "Falha estrutural em sistema de coleta ou escoamento da produção", "Falha estrutural em tanque", "Falha na demanda total ou parcial de sistema crítico de segurança operacional", "Falha no Blowout Preventer (BOP)", "Falha no riser de perfuração ou intervenção", "Fatalidade", "Ferimento com afastamento de 1 (um) a 3 (três) dias", "Ferimento com afastamento por mais de 3 (três) dias", "Ferimento grave", "Homem ao mar", "Incêndio maior", "Incêndio menor", "Incêndio significante", "Interrupção não programada superior a 24 (vinte e quatro) horas", "Interrupção não programada superior a 24 (vinte e quatro) horas decorrente de incidente operacional", "Parada emergencial de nível intermediário", "Parada emergencial de nível maior", "Parada emergencial de nível menor", "Parada emergencial de planta de processo (ESD)", "Parâmetro de monitoramento de CSB fora do limite de projeto", "Perda de circulação", "Perda de contenção de H2S", "Perda de contenção maior de gás inflamável", "Perda de contenção primária maior de fluido de perfuração, completação ou intervenção em poços", "Perda de contenção primária maior de material com alto potencial de dano", "Perda de contenção primária maior de substância nociva ou perigosa", "Perda de contenção primária maior de água de injeção", "Perda de contenção primária maior de água oleosa", "Perda de contenção primária maior de água produzida", "Perda de contenção primária maior de óleo", "Perda de contenção primária significante de fluido de perfuração, completação ou intervenção em poços", "Perda de contenção primária significante de material com alto potencial de dano", "Perda de contenção primária significante de substância nociva ou perigosa", "Perda de contenção primária significante de água de injeção", "Perda de contenção primária significante de água oleosa", "Perda de contenção primária significante de água produzida", "Perda de contenção primária significante de óleo", "Perda de contenção significante de gás inflamável", "Perda de fonte radioativa", "Perda de posicionamento", "Perda maior de controle de poço", "Perda menor de controle de poço", "Perda significante de controle de poço", "Princípio de incêndio", "Quase acidente de alto potencial", "Queda de helicóptero", "Queda de objetos", "Queda no mar de equipamento ou material", "Queima ou emissão de gás por motivo de emergência", "Reclassificação (tipo não informado)", "Surto de doença infectocontagiosa ou transmitida por alimentos", "Vazamento de H2S", "Vazamento maior de gás inflamável", "Vazamento significante de gás inflamável"];
+/* nome oficial normalizado -> [tipo ANP, categoria, gravidade padrão 0-3] */
+const TIPO_MAP={"abalroamento menor":[0,5,3],"abalroamento significante":[1,5,2],"adernamento":[2,5,3],"afundamento de equipamento ou material":[3,11,1],"afundamento ou naufragio de instalacao ou embarcacao":[4,5,3],"aprisionamento de coluna":[5,8,2],"constatacao de mancha de origem indeterminada":[6,6,2],"descarga maior de agua de injecao":[10,6,2],"descarga maior de agua oleosa":[11,6,3],"descarga maior de agua produzida":[12,6,2],"descarga maior de fluido de perfuracao, completacao ou intervencao em pocos":[7,6,2],"descarga maior de material com alto potencial de dano":[8,6,2],"descarga maior de oleo":[13,6,3],"descarga maior de substancia nociva ou perigosa":[9,6,3],"descarga menor de agua de injecao":[17,6,1],"descarga menor de agua oleosa":[18,6,1],"descarga menor de agua produzida":[19,6,1],"descarga menor de fluido de perfuracao, completacao ou intervencao em pocos":[14,6,1],"descarga menor de material com alto potencial de dano":[15,6,1],"descarga menor de oleo":[20,6,1],"descarga menor de substancia nociva ou perigosa":[16,6,1],"descarga significante de agua de injecao":[24,6,1],"descarga significante de agua oleosa":[25,6,1],"descarga significante de agua produzida":[26,6,1],"descarga significante de fluido de perfuracao, completacao ou intervencao em pocos":[21,6,1],"descarga significante de material com alto potencial de dano":[22,6,1],"descarga significante de oleo":[27,6,2],"descarga significante de substancia nociva ou perigosa":[23,6,1],"descarte fora de especificacao de agua produzida":[29,6,1],"descarte fora de especificacao de fluidos de perfuracao, completacao, intervencao ou cascalhos":[28,6,1],"desconexao de emergencia":[30,8,2],"detonacao acidental de explosivos":[31,3,2],"explosao de atmosfera explosiva":[32,3,3],"explosao mecanica":[33,3,3],"falha da barreira primaria na perfuracao ou intervencao em pocos (kick)":[34,8,2],"falha de elemento do conjunto solidario de barreira (csb)":[35,8,1],"falha de sistema critico de seguranca operacional":[36,4,2],"falha do sistema de ancoragem":[37,5,2],"falha estrutural em instalacao offshore":[38,4,3],"falha estrutural em poco":[39,8,3],"falha estrutural em sistema de coleta ou escoamento da producao":[40,4,3],"falha estrutural em tanque":[41,4,3],"falha na demanda total ou parcial de sistema critico de seguranca operacional":[42,4,2],"falha no blowout preventer (bop)":[43,8,1],"falha no riser de perfuracao ou intervencao":[44,8,3],"fatalidade":[45,0,3],"ferimento com afastamento de 1 (um) a 3 (tres) dias":[46,1,1],"ferimento com afastamento por mais de 3 (tres) dias":[47,1,1],"ferimento grave":[48,1,3],"homem ao mar":[49,5,2],"incendio maior":[50,3,3],"incendio menor":[51,3,3],"incendio significante":[52,3,3],"interrupcao nao programada superior a 24 (vinte e quatro) horas":[53,9,2],"interrupcao nao programada superior a 24 (vinte e quatro) horas decorrente de incidente operacional":[54,9,2],"parada emergencial de nivel intermediario":[55,13,1],"parada emergencial de nivel maior":[56,13,1],"parada emergencial de nivel menor":[57,13,1],"parada emergencial de planta de processo (emergency shutdown - esd)":[58,13,1],"parametro de monitoramento de csb fora do limite de projeto":[59,8,1],"perda de circulacao":[60,8,2],"perda de contencao de h2s":[61,7,2],"perda de contencao maior de gas inflamavel":[62,7,2],"perda de contencao primaria maior de agua de injecao":[66,7,1],"perda de contencao primaria maior de agua oleosa":[67,7,1],"perda de contencao primaria maior de agua produzida":[68,7,1],"perda de contencao primaria maior de fluido de perfuracao, completacao ou intervencao em pocos":[63,7,1],"perda de contencao primaria maior de material com alto potencial de dano":[64,7,2],"perda de contencao primaria maior de oleo":[69,7,2],"perda de contencao primaria maior de substancia nociva ou perigosa":[65,7,2],"perda de contencao primaria significante de agua de injecao":[73,7,1],"perda de contencao primaria significante de agua oleosa":[74,7,1],"perda de contencao primaria significante de agua produzida":[75,7,1],"perda de contencao primaria significante de fluido de perfuracao, completacao ou intervencao em pocos":[70,7,1],"perda de contencao primaria significante de material com alto potencial de dano":[71,7,1],"perda de contencao primaria significante de oleo":[76,7,1],"perda de contencao primaria significante de substancia nociva ou perigosa":[72,7,1],"perda de contencao significante de gas inflamavel":[77,7,1],"perda de fonte radioativa":[78,14,1],"perda de posicionamento":[79,5,2],"perda maior de controle de poco":[80,2,3],"perda menor de controle de poco":[81,2,3],"perda significante de controle de poco":[82,2,3],"principio de incendio":[83,3,1],"quase acidente de alto potencial":[84,12,1],"queda de helicoptero":[85,5,3],"queda de objetos":[86,11,1],"queda no mar de equipamento ou material":[87,11,1],"queima ou emissao de gas por motivo de emergencia":[88,13,1],"reclassificacao":[89,15,0],"surto de doenca infectocontagiosa ou transmitida por alimentos":[90,10,2],"vazamento de h2s":[91,7,2],"vazamento maior de gas inflamavel":[92,7,2],"vazamento significante de gas inflamavel":[93,7,1]};
+const CCOL=['#000000','#9B1C1C','#6A1B9A','#E53935','#8D6E63','#00897B','#4FC3D0','#1E88E5','#7B5EA7','#F48FB1','#9E9E9E','#F5A623','#C5E1A5','#1C2B3A','#C9CFC4','#E6E6E6'];
+const TCOL=Object.fromEntries(CATS.map((c,i)=>[c,CCOL[i]]));
+const GRAV=['Sem gravidade','Leve','Moderado','Grave'],GCOLS=['#C9CFC4','#F5A623','#E8711A','#B71C1C'];
+const CLS=['Quase acidente','Acidente','Não informada'],CCOLS=['#4FC3D0','#1C2B3A','#C9CFC4'];
 const GCOL='#1C2B3A';
 let D,R,SS=null,maxY,minY,maxM,minM,minKey,maxKey;
-const S={from:0,to:0,g:new Set(),e:new Set(),t:new Set(),m:new Set(),x:new Set(),grav:'all',q:''};
+const S={from:0,to:0,g:new Set(),e:new Set(),t:new Set(),a:new Set(),v:new Set(),c:new Set(),m:new Set(),x:new Set(),grav:'all',q:''};
 const V={mode:'a',stack:true,rows:50,sort:'date'};
 let F=[],FC={};
 
@@ -213,18 +231,40 @@ function pdate(s){s=String(s||'');let m=s.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d
   if(m){d=+m[1];mo=+m[2];y=+m[3];}else if((m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))){y=+m[1];mo=+m[2];d=+m[3];}else return null;
   return (y<1990||mo<1||mo>12||d<1||d>31)?null:[y,mo,d];}
 const num=s=>{s=String(s||'').trim();if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?Math.round(n):0;};
-/* Regras para registros novos (os já existentes usam a classificação salva em dados/classificacao.json) */
-const TIPO_RULES=[
- ['Incêndio / Explosão',/incendio|\bfogo\b|chama|fumaca|explos|extintor|centelh/],
- ['Saúde / Surto',/\bsurto|diarreia|intoxicacao alimentar|gastroenter/],
- ['Vazamento / Derrame',/vazament|vazou|derram|contencao|\bmancha|escape|descarte|transbord|extravas|gotejament|descarga (menor|significante|maior) de|sheen|oleosidade|filme oleoso/],
- ['Queda de objeto',/\bqueda|\bcaiu|cairam|desprend|objeto/],
- ['Parada / ESD / Blackout',/parada|\besd\d?\b|shutdown|black.?out|emergencial|desarme|\btrip\b|intertravamento|interrupcao|fechamento d[oe]s? poc|perda de gerac|desligament|fora de operac/],
- ['Acidente pessoal (sem lesão grave)',/\bmao\b|\bdedo|corte|lesao|prensament|torcao|torceu|ferimento|contusao|escoriac|entorse|lesion/],
- ['Colisão / Perda de posição / Embarcação',/abalro|colisao|colidiu|\bderiv(a|ou)\b|perda de posic|perdeu (a )?posic|drive.?off|drift.?off/],
- ['Operação de poço / Integridade',/\bpoco|\bbop\b|perfurac|revestimento|\bkick\b|influxo|coluna de|sonda|\bbha\b|torre de perf/],
- ['Movimentação de carga / Içamento',/guindaste|icament|lingada|movimentacao de carga|\bcarga\b|\brov\b|cesta|guincho/]];
-function tipoDe(desc,fer,fat){if(fat>0)return'Fatalidade';if(fer>0)return'Lesão grave';const d=NRM(desc);for(const[t,re]of TIPO_RULES)if(re.test(d))return t;return'Outros';}
+/* Tipologia oficial: cada incidente pode ter vários tipos (incidentes-tipo.csv). Fica o PIOR CASO:
+   maior gravidade da ANP (Grave > Moderado > Leve), depois acidente antes de quase acidente,
+   depois a ordem das categorias em CATS. Fatalidade/ferido grave informados no incidente também contam. */
+const NT=s=>NRM(s).trim().replace(/^sso\s*-\s*/,'').replace(/\s+/g,' ');
+const GRANK={leve:1,moderado:2,grave:3};
+const CAT_RULES=[[0,/fatalidade/],[1,/ferimento/],[2,/controle de poco/],[3,/incendio|explos|detonac/],[4,/falha estrutural|sistema critico/],
+ [5,/abalroa|adernam|naufrag|ancoragem|helicoptero|posicionamento|homem ao mar/],[6,/descarga|descarte|mancha/],[7,/contencao|vazamento/],
+ [8,/poco|kick|circulacao|coluna|riser|csb|bop|desconexao/],[9,/interrupcao/],[10,/surto|doenca/],[11,/queda|afundamento/],[12,/alto potencial/],[13,/parada|esd|queima/]];
+function tipoInfo(nome,grav,cls){
+  const k=NT(nome),m=TIPO_MAP[k];let t,c,g;
+  if(m){t=TIPOS_ANP[m[0]];c=m[1];g=m[2];}
+  else{t=String(nome).trim().replace(/^SSO\s*-\s*/i,'');c=14;for(const[ci,re]of CAT_RULES)if(re.test(k)){c=ci;break;}g=0;}
+  const gg=GRANK[NRM(grav).trim()];if(gg)g=gg;
+  const cl=NRM(cls);const a=cl.startsWith('acidente')?1:cl.startsWith('quase')?0:2;
+  return{t,c,g,a};
+}
+const PIOR=(x,y)=>(y.g-x.g)||((y.a===1)-(x.a===1))||(x.c-y.c)||x.t.localeCompare(y.t);
+function piorCaso(lista,fer,fat){
+  const L=(lista||[]).slice();
+  if(fat>0&&!L.some(x=>x.c===0))L.push({t:'Fatalidade',c:0,g:3,a:1,inf:1});
+  if(fer>0&&!L.some(x=>x.c<=1&&x.g>=2))L.push({t:'Ferimento grave',c:1,g:2,a:1,inf:1});
+  const reais=L.filter(x=>x.c!==15);
+  const U=(reais.length?reais:L).sort(PIOR);
+  return U.length?U:[{t:'Tipo ainda não informado',c:15,g:0,a:2}];
+}
+function lerTipos(rows,map){
+  if(!rows||rows.length<2)return;
+  const h=rows[0].map(x=>NRM(x).replace(/[^a-z0-9]+/g,'_'));
+  const iN=h.findIndex(x=>/^numero$/.test(x)),iT=h.findIndex(x=>/tipo_de_incidente|nom_tipo/.test(x)),iG=h.findIndex(x=>/gravidade/.test(x)),iC=h.findIndex(x=>/quase_acidente/.test(x));
+  if(iN<0||iT<0)return;
+  for(let k=1;k<rows.length;k++){const r=rows[k],n=(r[iN]||'').trim();if(!n||!r[iT])continue;
+    const ti=tipoInfo(r[iT],iG<0?'':r[iG],iC<0?'':r[iC]);const L=map.get(n)||[];
+    if(!L.some(x=>x.t===ti.t&&x.g===ti.g&&x.a===ti.a))L.push(ti);map.set(n,L);}
+}
 const GRUPO_RULES=[
  ['Petrobras',/petrobras|petroleo brasileiro/],['Chevron',/chevron/],['OGX / Dommo',/\bogx|dommo/],['HRT',/\bhrt\b/],
  ['PRIO',/\bprio\b|petro ?rio|petrorio/],['3R Petroleum',/^3r\b|potiguar e&p/],['Brava Energia',/brava/],['Shell',/shell|\bbg e&p|bg brasil/],
@@ -256,10 +296,19 @@ async function loadData(fileBuf){
   if(!fileBuf){const bs=STATUS&&STATUS.arquivos&&STATUS.arquivos['incidentes-bi.csv'];
     if(bs&&bs.hash){try{const r=await fetch(SRC+'incidentes-bi.csv'+(SRC.includes('?')?'&':'?')+'v='+bs.hash.slice(0,10),{cache:'no-cache'});
       if(r.ok)bi=parseCSV(decodeBuf(await r.arrayBuffer()));}catch(e){}}}
+  /* tipologia oficial (CSV da ANP + tipos dos registros preliminares do Power BI) */
+  const TP=new Map();
+  if(!fileBuf){
+    const opt=async nome=>{const st=STATUS&&STATUS.arquivos&&STATUS.arquivos[nome];if(STATUS&&!(st&&st.hash))return null;
+      try{const r=await fetch(SRC+nome+(st&&st.hash?(SRC.includes('?')?'&':'?')+'v='+st.hash.slice(0,10):''),{cache:'no-cache'});
+        return r.ok?parseCSV(decodeBuf(await r.arrayBuffer())):null;}catch(e){return null;}};
+    $('#loader').textContent='Baixando tipologia dos incidentes…';
+    lerTipos(await opt('incidentes-tipo.csv'),TP);lerTipos(await opt('incidentes-bi-tipo.csv'),TP);
+  }
   $('#loader').textContent='Organizando registros…';await new Promise(r=>setTimeout(r,20));
-  return buildD(parseCSV(decodeBuf(buf)),C,bi);
+  return buildD(parseCSV(decodeBuf(buf)),C,bi,TP);
 }
-function buildD(rows,C,bi){
+function buildD(rows,C,bi,TP){
   if(rows.length<2)throw new Error('arquivo vazio');
   const h=rows[0].map(x=>NRM(x).replace(/[^a-z0-9]+/g,'_'));
   /* linhas do Power BI vão depois das do CSV, reordenadas para as colunas do CSV: o CSV oficial prevalece */
@@ -275,20 +324,22 @@ function buildD(rows,C,bi){
   const cur={};
   for(let k=1;k<nOf;k++){const r=rows[k],cn=g(r[I.c]).replace(/\D/g,''),nm=g(r[I.e]);if(!cn||!nm)continue;
     const dt=pdate(r[I.dc])||pdate(r[I.dp]),kk=dt?dt[0]*1e4+dt[1]*100+dt[2]:0;if(!cur[cn]||kk>=cur[cn][0])cur[cn]=[kk,nm];}
-  const pools={g:[],e:[],t:[],i:[]},idx={g:new Map(),e:new Map(),t:new Map(),i:new Map()};
+  const pools={g:[],e:[],t:CATS.slice(),i:[],a:[]},idx={g:new Map(),e:new Map(),t:new Map(CATS.map((c,i)=>[c,i])),i:new Map(),a:new Map()};
   const id=(p,v)=>{let j=idx[p].get(v);if(j===undefined){j=pools[p].length;pools[p].push(v);idx[p].set(v,j);}return j;};
   const seen=new Set(),out=[];let mx=0;
   for(let k=1;k<rows.length;k++){const r=rows[k],n=g(r[I.n]);if(!n||seen.has(n))continue;
     const dt=pdate(r[I.dp])||pdate(r[I.dc]);if(!dt)continue;seen.add(n);
     const fer=num(r[I.fer]),fat=num(r[I.fat]),desc=g(r[I.d]),raw=g(r[I.e]),cn=g(r[I.c]).replace(/\D/g,'');
-    let gn,en,tn;const s=C&&C.m&&C.m[n];
-    if(s){gn=C.g[s[0]];en=C.e[s[1]];tn=C.t[s[2]];}
-    else{en=(cn&&cur[cn]&&cur[cn][1])||raw||('Razão social não informada'+(cn?' (CNPJ '+cn+')':''));gn=grupoDe(raw||en);tn=tipoDe(desc,fer,fat);}
+    let gn,en;const s=C&&C.m&&C.m[n];
+    if(s){gn=C.g[s[0]];en=C.e[s[1]];}
+    else{en=(cn&&cur[cn]&&cur[cn][1])||raw||('Razão social não informada'+(cn?' (CNPJ '+cn+')':''));gn=grupoDe(raw||en);}
+    const tl=piorCaso(TP&&TP.get(n),fer,fat),pc=tl[0];
+    const todos=tl.length>1?tl.map(x=>x.t+' ('+GRAV[x.g]+(x.a<2?', '+CLS[x.a]:'')+(x.inf?', informado no incidente':'')+')').join('; '):'';
     const kk=dt[0]*1e4+dt[1]*100+dt[2];if(kk>mx)mx=kk;
-    out.push([dt[0],dt[1],dt[2],id('g',gn),id('e',en),id('t',tn),fer,fat,id('i',g(r[I.x])||'Não informada'),desc,n,k>=nOf?1:0]);}
+    out.push([dt[0],dt[1],dt[2],id('g',gn),id('e',en),pc.c,fer,fat,id('i',g(r[I.x])||'Não informada'),desc,n,k>=nOf?1:0,id('a',pc.t),pc.g,pc.a,todos]);}
   if(!out.length)throw new Error('nenhum registro com data');
   const ms=String(mx);
-  return{g:pools.g,e:pools.e,t:pools.t,i:pools.i,r:out,max:ms.slice(0,4)+'-'+ms.slice(4,6)+'-'+ms.slice(6,8)};
+  return{g:pools.g,e:pools.e,t:pools.t,i:pools.i,a:pools.a,r:out,max:ms.slice(0,4)+'-'+ms.slice(4,6)+'-'+ms.slice(6,8)};
 }
 function avisos(){
   if(!STATUS||!STATUS.arquivos)return;
@@ -305,7 +356,7 @@ function fmtDT(s){try{return new Date(s).toLocaleString('pt-BR',{dateStyle:'shor
 const tcol=n=>TCOL[n]||'#9E9E9E';
 function key(r){return r[0]*10000+r[1]*100+r[2];}
 function dstr(r){return String(r[2]).padStart(2,'0')+'/'+String(r[1]).padStart(2,'0')+'/'+r[0];}
-function buildSS(){SS=R.map(r=>(r[9]+' '+D.i[r[8]]+' '+D.e[r[4]]+' '+D.g[r[3]]+' '+r[10]).toLowerCase());}
+function buildSS(){SS=R.map(r=>(r[9]+' '+D.i[r[8]]+' '+D.e[r[4]]+' '+D.g[r[3]]+' '+r[10]+' '+D.a[r[12]]+' '+r[15]).toLowerCase());}
 function pass(k,ex){
   const r=R[k];
   if(r[0]<S.from||r[0]>S.to)return false;
@@ -314,13 +365,16 @@ function pass(k,ex){
   if(ex!=='e'&&S.e.size&&!S.e.has(r[4]))return false;
   if(ex!=='t'&&S.t.size&&!S.t.has(r[5]))return false;
   if(ex!=='x'&&S.x.size&&!S.x.has(r[8]))return false;
+  if(ex!=='a'&&S.a.size&&!S.a.has(r[12]))return false;
+  if(ex!=='v'&&S.v.size&&!S.v.has(r[13]))return false;
+  if(ex!=='c'&&S.c.size&&!S.c.has(r[14]))return false;
   if(S.grav==='fer'&&!(r[6]>0))return false;
   if(S.grav==='fat'&&!(r[7]>0))return false;
   if(S.q){if(!SS)buildSS();if(SS[k].indexOf(S.q)<0)return false;}
   return true;
 }
 function compute(){
-  F=[];FC={g:new Int32Array(D.g.length),e:new Int32Array(D.e.length),t:new Int32Array(D.t.length),x:new Int32Array(D.i.length),m:new Int32Array(13)};
+  F=[];FC={g:new Int32Array(D.g.length),e:new Int32Array(D.e.length),t:new Int32Array(D.t.length),x:new Int32Array(D.i.length),m:new Int32Array(13),a:new Int32Array(D.a.length),v:new Int32Array(4),c:new Int32Array(3)};
   const N=R.length;
   for(let k=0;k<N;k++){
     const r=R[k];
@@ -330,6 +384,9 @@ function compute(){
     if(pass(k,'t'))FC.t[r[5]]++;
     if(pass(k,'x'))FC.x[r[8]]++;
     if(pass(k,'m'))FC.m[r[1]]++;
+    if(pass(k,'a'))FC.a[r[12]]++;
+    if(pass(k,'v'))FC.v[r[13]]++;
+    if(pass(k,'c'))FC.c[r[14]]++;
   }
 }
 /* ---------- multi-select ---------- */
@@ -423,14 +480,14 @@ function render(){
    `<div class="card amb"><div class="k">Feridos graves</div><div class="n">${fmt(fer)}</div><div class="d">${n?(fer/n*100).toFixed(1).replace('.',','):'0'} por 100 incidentes</div></div>`+
    `<div class="card"><div class="k">Média mensal</div><div class="n">${n?(n/nMonths).toFixed(1).replace('.',','):'0'}</div><div class="d">em ${nMonths} meses (do 1º registro do filtro)</div></div>`+
    `<div class="card"><div class="k">Últimos 12 meses</div><div class="n">${fmt(l12)}</div><div class="d">${dtxt}</div></div>`+
-   `<div class="card"><div class="k">Tipo mais frequente</div><div class="n sm">${n&&tpTop>=0?esc(D.t[tpTop]):'—'}</div><div class="d">${n&&tpTop>=0?(cT[tpTop]/n*100).toFixed(1).replace('.',',')+'% dos incidentes':''}</div></div>`;
+   `<div class="card"><div class="k">Categoria mais frequente</div><div class="n sm">${n&&tpTop>=0?esc(D.t[tpTop]):'—'}</div><div class="d">${n&&tpTop>=0?(cT[tpTop]/n*100).toFixed(1).replace('.',',')+'% dos incidentes':''}</div></div>`;
   // reading
   const byY={};for(const k of F){const y=R[k][0];byY[y]=(byY[y]||0)+1;}
   const full=Object.keys(byY).map(Number).filter(y=>y<maxY&&y>minY);
   let li=[];
   if(!n)li.push('Nenhum registro com os filtros atuais.');
   else{
-    li.push(`<b>${esc(D.t[tpTop])}</b> é o tipo predominante (${(cT[tpTop]/n*100).toFixed(0)}%).`);
+    li.push(`<b>${esc(D.t[tpTop])}</b> é a categoria predominante (${(cT[tpTop]/n*100).toFixed(0)}%).`);
     if(full.length>1){const pk=full.reduce((a,b)=>byY[b]>byY[a]?b:a);li.push(`Maior volume anual (anos completos): <b>${pk}</b>, com ${fmt(byY[pk])} incidentes.`);}
     if(p12)li.push(`Últimos 12 meses: ${fmt(l12)} incidentes, ${l12>=p12?'alta':'queda'} de ${Math.abs(dl).toFixed(0)}% frente aos 12 meses anteriores.`);
     const lf=F.find(k=>R[k][7]>0);
@@ -441,7 +498,11 @@ function render(){
   // hbars (facet counts: own filter excluded)
   const tt=FC.t.reduce((a,b)=>a+b,0),tg=FC.g.reduce((a,b)=>a+b,0),te=FC.e.reduce((a,b)=>a+b,0),tx=FC.x.reduce((a,b)=>a+b,0);
   const top=(arr,names,set,k,col)=>[...arr.keys()].filter(i=>arr[i]>0||set.has(i)).sort((a,b)=>arr[b]-arr[a]).slice(0,k).map(i=>({key:i,label:names[i],val:arr[i],sel:set.has(i),color:col?col(i):GCOL}));
-  hbars($('#hbT'),top(FC.t,D.t,S.t,12,i=>tcol(D.t[i])),{set:'t',total:tt});
+  hbars($('#hbT'),top(FC.t,D.t,S.t,16,i=>tcol(D.t[i])),{set:'t',total:tt});
+  hbars($('#hbA'),top(FC.a,D.a,S.a,15),{set:'a',total:FC.a.reduce((a,b)=>a+b,0)});
+  const fix=(arr,names,set,cols,ord)=>ord.filter(i=>arr[i]>0||set.has(i)).map(i=>({key:i,label:names[i],val:arr[i],sel:set.has(i),color:cols[i]}));
+  hbars($('#hbV'),fix(FC.v,GRAV,S.v,GCOLS,[3,2,1,0]),{set:'v',total:FC.v.reduce((a,b)=>a+b,0)});
+  hbars($('#hbC'),fix(FC.c,CLS,S.c,CCOLS,[1,0,2]),{set:'c',total:FC.c.reduce((a,b)=>a+b,0)});
   hbars($('#hbG'),top(FC.g,D.g,S.g,10),{set:'g',total:tg});
   hbars($('#hbE'),top(FC.e,D.e,S.e,10),{set:'e',total:te});
   hbars($('#hbX'),top(FC.x,D.i,S.x,10),{set:'x',total:tx});
@@ -509,13 +570,13 @@ function sortedF(){
 function renderTable(){
   const arr=sortedF(),show=arr.slice(0,V.rows);
   $('#tbSub').textContent=`${fmt(F.length)} registros no filtro. Mostrando ${fmt(Math.min(V.rows,F.length))}, com a descrição completa.`;
-  $('#tbody').innerHTML=show.map(k=>{const r=R[k];return `<tr><td data-l="Data">${dstr(r)} <small style="color:var(--mut)">${esc(r[10])}</small>${r[11]?' <span class="prel" title="Registro do painel Power BI da ANP; ainda não publicado no CSV dos Dados Abertos">preliminar</span>':''}</td><td data-l="Grupo">${esc(D.g[r[3]])}</td><td data-l="Empresa">${esc(D.e[r[4]])}</td><td data-l="Instalação">${esc(D.i[r[8]])}</td><td data-l="Tipo"><span class="pill"><i style="background:${tcol(D.t[r[5]])}"></i>${esc(D.t[r[5]])}</span></td><td class="num" data-l="Feridos graves">${r[6]||''}</td><td class="num" data-l="Fatalidades">${r[7]||''}</td><td class="desc" data-l="Descrição">${esc(r[9])}</td></tr>`;}).join('')||'<tr><td colspan="8" class="empty">Nenhum registro com os filtros atuais.</td></tr>';
+  $('#tbody').innerHTML=show.map(k=>{const r=R[k];return `<tr><td data-l="Data">${dstr(r)} <small style="color:var(--mut)">${esc(r[10])}</small>${r[11]?' <span class="prel" title="Registro do painel Power BI da ANP; ainda não publicado no CSV dos Dados Abertos">preliminar</span>':''}</td><td data-l="Grupo">${esc(D.g[r[3]])}</td><td data-l="Empresa">${esc(D.e[r[4]])}</td><td data-l="Instalação">${esc(D.i[r[8]])}</td><td data-l="Tipo (pior caso)"><span class="pill"><i style="background:${tcol(D.t[r[5]])}"></i>${esc(D.t[r[5]])}</span><div class="tp">${esc(D.a[r[12]])} · <b>${GRAV[r[13]]}</b>${r[14]<2?' · '+CLS[r[14]]:''}${r[15]?` <span class="mt" title="${esc('Todos os tipos (do pior para o menos grave): '+r[15])}">+${r[15].split('; ').length-1} tipo(s)</span>`:''}</div></td><td class="num" data-l="Feridos graves">${r[6]||''}</td><td class="num" data-l="Fatalidades">${r[7]||''}</td><td class="desc" data-l="Descrição">${esc(r[9])}</td></tr>`;}).join('')||'<tr><td colspan="8" class="empty">Nenhum registro com os filtros atuais.</td></tr>';
   $('#btnMore').style.display=F.length>V.rows?'':'none';
 }
 function renderChips(){
   const c=[];
   if(S.from!==minY||S.to!==maxY)c.push(['Período: '+(S.from===S.to?S.from:S.from+'–'+S.to),()=>{S.from=minY;S.to=maxY;}]);
-  [['g','Grupo',D.g],['e','Empresa',D.e],['t','Tipo',D.t],['x','Instalação',D.i]].forEach(([k,l,nm])=>S[k].forEach(i=>c.push([l+': '+nm[i],()=>S[k].delete(i)])));
+  [['g','Grupo',D.g],['e','Empresa',D.e],['t','Categoria',D.t],['a','Tipo ANP',D.a],['v','Gravidade',GRAV],['c','Classe',CLS],['x','Instalação',D.i]].forEach(([k,l,nm])=>S[k].forEach(i=>c.push([l+': '+nm[i],()=>S[k].delete(i)])));
   S.m.forEach(i=>c.push(['Mês: '+MES[i-1],()=>S.m.delete(i)]));
   if(S.grav!=='all')c.push(['Gravidade: '+(S.grav==='fer'?'feridos graves':'fatalidades'),()=>{S.grav='all';}]);
   if(S.q)c.push(['Texto: “'+S.q+'”',()=>{S.q='';$('#q').value='';}]);
@@ -531,12 +592,12 @@ function update(keepOpen){
 }
 function csv(){
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const lines=['Número;Data;Grupo econômico;Empresa;Instalação;Tipo;Feridos graves;Fatalidades;Descrição;Fonte'];
-  for(const k of F){const r=R[k];lines.push([q(r[10]),dstr(r),q(D.g[r[3]]),q(D.e[r[4]]),q(D.i[r[8]]),q(D.t[r[5]]),r[6],r[7],q(r[9]),r[11]?'Power BI ANP (preliminar)':'Dados Abertos ANP'].join(';'));}
+  const lines=['Número;Data;Grupo econômico;Empresa;Instalação;Categoria (pior caso);Tipo ANP (pior caso);Gravidade ANP;Acidente/Quase acidente;Todos os tipos;Feridos graves;Fatalidades;Descrição;Fonte'];
+  for(const k of F){const r=R[k];lines.push([q(r[10]),dstr(r),q(D.g[r[3]]),q(D.e[r[4]]),q(D.i[r[8]]),q(D.t[r[5]]),q(D.a[r[12]]),GRAV[r[13]],CLS[r[14]],q(r[15]||D.a[r[12]]),r[6],r[7],q(r[9]),r[11]?'Power BI ANP (preliminar)':'Dados Abertos ANP'].join(';'));}
   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='incidentes_ANP_filtrado.csv';document.body.appendChild(a);a.click();a.remove();
 }
-function resetAll(){S.from=minY;S.to=maxY;['g','e','t','m','x'].forEach(k=>S[k].clear());S.grav='all';S.q='';$('#q').value='';V.rows=50;update();}
+function resetAll(){S.from=minY;S.to=maxY;['g','e','t','a','v','c','m','x'].forEach(k=>S[k].clear());S.grav='all';S.q='';$('#q').value='';V.rows=50;update();}
 async function init(){
   await new Promise(r=>setTimeout(r,40));
   try{D=await loadData();}catch(err){
@@ -562,7 +623,10 @@ function boot(){
   $('#yTo').onchange=e=>{S.to=+e.target.value;if(S.from>S.to)S.from=S.to;update();};
   makeMS('g','Grupo econômico','g',D.g,'g',{});
   makeMS('e','Empresa','e',D.e,'e',{});
-  makeMS('t','Tipo de incidente','t',D.t,'t',{});
+  makeMS('t','Categoria','t',D.t,'t',{});
+  makeMS('a','Tipo ANP','a',D.a,'a',{});
+  makeMS('v','Gravidade ANP','v',GRAV,'v',{keepOrder:true});
+  makeMS('c','Acidente / quase','c',CLS,'c',{keepOrder:true});
   makeMS('x','Instalação','x',D.i,'x',{limit:150});
   makeMS('m','Mês','m',['',...MES],'m',{keepOrder:true,fmt:i=>MES[i-1]});
   MS.m.names=['',...MES];

@@ -33,6 +33,13 @@ const PBI_CAMPOS = [
     'Numero_Fatalidades'          => 'NUM_FATAIDADES',
     'Breve_Descricao_Incidente'   => 'DSC_DESCRICAO',
 ];
+// Tipologia oficial de cada incidente (mesmas colunas do incidentes-tipo.csv).
+const PBI_CAMPOS_TIPO = [
+    'Numero'                      => 'NUM_INCIDENTE',
+    'Tipo_de_incidente'           => 'NOM_TIPO_INCIDENTE',
+    'DSC_GRAVIDADE_TIPO'          => 'DSC_GRAVIDADE_TIPO',
+    'DSC_QUASE_ACIDENTE_ACIDENTE' => 'DSC_QUASE_ACIDENTE_ACIDENTE',
+];
 
 date_default_timezone_set('America/Sao_Paulo');
 set_time_limit(600);
@@ -95,37 +102,44 @@ foreach (ARQUIVOS as $nome) {
     $status['arquivos'][$nome] = $info;
 }
 
-// ---------- Power BI: incidentes recentes que ainda não chegaram ao CSV ----------
-$biNome = 'incidentes-bi.csv';
-$bi = $status['arquivos'][$biNome] ?? [];
+// ---------- Power BI: incidentes recentes (e seus tipos) que ainda não chegaram aos CSVs ----------
 try {
-    [$linhas, $atualizadoBi] = buscar_power_bi();
+    [$linhas, $tipos, $atualizadoBi] = buscar_power_bi();
     $noCsv = numeros_csv("$dir/incidentes.csv");
     $novas = array_values(array_filter($linhas, fn($l) => $l['Numero'] !== '' && !isset($noCsv[$l['Numero']])));
-    $corpo = csv_bi($novas);
-    $hash = sha1($corpo);
-    $mudou = ($bi['hash'] ?? '') !== $hash;
-    if ($mudou) {
-        file_put_contents("$dir/$biNome.tmp", $corpo, LOCK_EX);
-        rename("$dir/$biNome.tmp", "$dir/$biNome");
-        $bi['alterado_em'] = $agora;
+    $comTipo = numeros_csv("$dir/incidentes-tipo.csv");
+    $novosTipos = array_values(array_filter($tipos, fn($l) => $l['Numero'] !== '' && !isset($comTipo[$l['Numero']])));
+    $msg = [];
+    foreach (['incidentes-bi.csv' => $novas, 'incidentes-bi-tipo.csv' => $novosTipos] as $nome => $rows) {
+        $info = $status['arquivos'][$nome] ?? [];
+        $corpo = csv_bi($rows, array_keys($nome === 'incidentes-bi.csv' ? PBI_CAMPOS : PBI_CAMPOS_TIPO));
+        $hash = sha1($corpo);
+        $mudou = ($info['hash'] ?? '') !== $hash;
+        if ($mudou) {
+            file_put_contents("$dir/$nome.tmp", $corpo, LOCK_EX);
+            rename("$dir/$nome.tmp", "$dir/$nome");
+            $info['alterado_em'] = $agora;
+        }
+        $info['hash'] = $hash;
+        $info['bytes'] = strlen($corpo);
+        $info['linhas'] = count($rows);
+        $info['baixado_em'] = $agora;
+        $info['atualizado_bi'] = $atualizadoBi;
+        unset($info['erro'], $info['erro_em']);
+        $status['arquivos'][$nome] = $info;
+        $msg[] = $mudou;
     }
-    $bi['hash'] = $hash;
-    $bi['bytes'] = strlen($corpo);
-    $bi['linhas'] = count($novas);
-    $bi['consultados'] = count($linhas);
-    $bi['baixado_em'] = $agora;
-    $bi['atualizado_bi'] = $atualizadoBi;
-    unset($bi['erro'], $bi['erro_em']);
-    printf("[OK]   Power BI: %d registros nos últimos %d dias, %d ainda fora do CSV%s\n",
-        count($linhas), PBI_DIAS, count($novas), $mudou ? ' (novos dados)' : ' (sem mudança)');
+    $status['arquivos']['incidentes-bi.csv']['consultados'] = count($linhas);
+    printf("[OK]   Power BI: %d registros nos últimos %d dias, %d ainda fora do CSV (%d tipos)%s\n",
+        count($linhas), PBI_DIAS, count($novas), count($novosTipos), in_array(true, $msg, true) ? ' (novos dados)' : ' (sem mudança)');
 } catch (Throwable $e) {
-    $bi['erro'] = $e->getMessage();
-    $bi['erro_em'] = $agora;
-    echo "[ERRO] Power BI: {$bi['erro']} (mantida a versão anterior)\n";
+    foreach (['incidentes-bi.csv', 'incidentes-bi-tipo.csv'] as $nome) {
+        $status['arquivos'][$nome]['erro'] = $e->getMessage();
+        $status['arquivos'][$nome]['erro_em'] = $agora;
+    }
+    echo "[ERRO] Power BI: {$e->getMessage()} (mantida a versão anterior)\n";
 }
-$status['arquivos'][$biNome] = $bi;
-$status['bi_ok'] = !isset($bi['erro']);
+$status['bi_ok'] = !isset($status['arquivos']['incidentes-bi.csv']['erro']);
 
 $status['verificado_em'] = $agora;
 $alts = array_filter(array_column($status['arquivos'], 'alterado_em'));
@@ -147,11 +161,11 @@ function numeros_csv(string $arq): array
     return $nums;
 }
 
-/** Grava as linhas no mesmo formato (;) do CSV da ANP, só com as colunas que o painel usa. */
-function csv_bi(array $linhas): string
+/** Grava as linhas no mesmo formato (;) dos CSVs da ANP. */
+function csv_bi(array $linhas, array $cab): string
 {
     $fh = fopen('php://temp', 'w+');
-    fputcsv($fh, array_keys(PBI_CAMPOS), ';', '"', '');
+    fputcsv($fh, $cab, ';', '"', '');
     foreach ($linhas as $l) fputcsv($fh, array_values($l), ';', '"', '');
     rewind($fh);
     $out = stream_get_contents($fh);
@@ -209,7 +223,7 @@ function pbi_api(): string
 }
 
 /**
- * Consulta a tabela INCIDENTES do modelo do painel e devolve [linhas, data de atualização do BI].
+ * Consulta o modelo do painel e devolve [incidentes, tipos dos incidentes, data de atualização do BI].
  * Usa a mesma API que o navegador usa para desenhar o painel público (não é oficial: pode mudar).
  */
 function buscar_power_bi(): array
@@ -222,43 +236,50 @@ function buscar_power_bi(): array
     $info = pbi_req("$api/public/reports/$chave/modelsAndExploration?preferReadOnlySession=true", $chave);
     $modelo = $info['models'][0] ?? null;
     if (!$modelo) throw new RuntimeException('modelo do Power BI não encontrado');
-
     $desde = date('Y-m-d', strtotime('-' . PBI_DIAS . ' days'));
-    $col = fn($p) => ['Column' => ['Expression' => ['SourceRef' => ['Source' => 'i']], 'Property' => $p], 'Name' => "INCIDENTES.$p"];
+    $consulta = fn(string $ent, array $campos) => pbi_consulta($api, $chave, (int)$modelo['id'], $ent, $campos, $desde);
+
+    $linhas = [];
+    foreach ($consulta('INCIDENTES', PBI_CAMPOS) as $v) {
+        $l = array_combine(array_keys(PBI_CAMPOS), $v);
+        $d = $l['Data_da_primeira_observacao'];
+        $l['Data_da_primeira_observacao'] = is_numeric($d) ? gmdate('d-m-Y', intdiv((int)$d, 1000)) : '';
+        $l['CNPJ'] = preg_replace('/\D/', '', (string)$l['CNPJ']);
+        $linhas[] = array_map(fn($x) => trim((string)$x), $l);
+    }
+    if (!$linhas) throw new RuntimeException('o Power BI não devolveu registros');
+
+    $tipos = [];
+    foreach ($consulta('INCIDENTES_TIPO', PBI_CAMPOS_TIPO) as $v) {
+        $tipos[] = array_map(fn($x) => trim((string)$x), array_combine(array_keys(PBI_CAMPOS_TIPO), $v));
+    }
+    return [$linhas, $tipos, $modelo['LastRefreshTime'] ?? null];
+}
+
+/** Uma consulta à tabela $ent (ligada a INCIDENTES), só com incidentes observados desde $desde. */
+function pbi_consulta(string $api, string $chave, int $modelo, string $ent, array $campos, string $desde): array
+{
+    $col = fn($p) => ['Column' => ['Expression' => ['SourceRef' => ['Source' => 't']], 'Property' => $p], 'Name' => "$ent.$p"];
+    $from = [['Name' => 't', 'Entity' => $ent, 'Type' => 0]];
+    if ($ent !== 'INCIDENTES') $from[] = ['Name' => 'i', 'Entity' => 'INCIDENTES', 'Type' => 0];
     $q = ['Version' => 2,
-        'From' => [['Name' => 'i', 'Entity' => 'INCIDENTES', 'Type' => 0]],
-        'Select' => array_map($col, array_values(PBI_CAMPOS)),
+        'From' => $from,
+        'Select' => array_map($col, array_values($campos)),
         'Where' => [['Condition' => ['Comparison' => ['ComparisonKind' => 2,
-            'Left' => ['Column' => ['Expression' => ['SourceRef' => ['Source' => 'i']], 'Property' => 'DAT_PRIMEIRA_OBS']],
+            'Left' => ['Column' => ['Expression' => ['SourceRef' => ['Source' => $ent === 'INCIDENTES' ? 't' : 'i']], 'Property' => 'DAT_PRIMEIRA_OBS']],
             'Right' => ['Literal' => ['Value' => "datetime'{$desde}T00:00:00'"]]]]]]];
-    $corpo = ['version' => '1.0.0', 'cancelQueries' => [], 'modelId' => $modelo['id'],
+    $corpo = ['version' => '1.0.0', 'cancelQueries' => [], 'modelId' => $modelo,
         'queries' => [['QueryId' => '', 'Query' => ['Commands' => [['SemanticQueryDataShapeCommand' => [
             'Query' => $q,
-            'Binding' => ['Primary' => ['Groupings' => [['Projections' => range(0, count(PBI_CAMPOS) - 1)]]],
+            'Binding' => ['Primary' => ['Groupings' => [['Projections' => range(0, count($campos) - 1)]]],
                 'DataReduction' => ['DataVolume' => 3, 'Primary' => ['Window' => ['Count' => 30000]]], 'Version' => 1],
         ]]]]]]];
     $resp = pbi_req("$api/public/reports/querydata?synchronous=true", $chave, $corpo);
     $res = $resp['results'][0]['result']['data'] ?? null;
     if (!$res || isset($res['dsr']['DataShapes'][0]['odata.error'])) {
-        throw new RuntimeException('consulta recusada pelo Power BI (o painel pode ter mudado)');
+        throw new RuntimeException("consulta a $ent recusada pelo Power BI (o painel pode ter mudado)");
     }
-    $linhas = [];
-    foreach (pbi_decodificar($res['dsr']) as $v) {
-        $l = [];
-        $i = 0;
-        foreach (PBI_CAMPOS as $nome => $_) {
-            $x = $v[$i++];
-            if ($nome === 'Data_da_primeira_observacao') {
-                $x = is_numeric($x) ? gmdate('d-m-Y', intdiv((int)$x, 1000)) : '';
-            } elseif ($nome === 'CNPJ') {
-                $x = preg_replace('/\D/', '', (string)$x);
-            }
-            $l[$nome] = trim((string)$x);
-        }
-        $linhas[] = $l;
-    }
-    if (!$linhas) throw new RuntimeException('o Power BI não devolveu registros');
-    return [$linhas, $modelo['LastRefreshTime'] ?? null];
+    return pbi_decodificar($res['dsr']);
 }
 
 /** Descompacta o formato DSR do Power BI (R = repete valor anterior, Ø = nulo, DN = dicionário). */
