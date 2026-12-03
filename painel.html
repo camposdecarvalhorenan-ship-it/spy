@@ -101,6 +101,9 @@ table.dt td.desc{min-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;lin
 .tblwrap{max-height:760px}
 .novo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--deep);color:#fff;padding:10px 40px;font-weight:600}
 .novo[hidden]{display:none}
+.aviso{background:#FFF4E0;color:#7a4b00;border-bottom:1px solid #F5A623;padding:9px 40px;font-weight:600;font-size:13px}
+.aviso[hidden]{display:none}
+.prel{display:inline-block;background:#FFF4E0;color:#7a4b00;border:1px solid #F5A623;border-radius:999px;font-size:10.5px;font-weight:700;padding:0 6px;margin-left:4px;white-space:nowrap}
 #loader input{display:block;margin-top:14px;font-weight:400}
 .pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px}
 .pill i{width:9px;height:9px;border-radius:50%;display:inline-block}
@@ -134,6 +137,7 @@ table.dt td.desc{min-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;lin
   </div>
   <div class="chips" id="chips"></div>
 </div>
+<div class="aviso" id="aviso" role="status" hidden></div>
 <div class="novo" id="novo" hidden><span>Há dados novos da ANP.</span><button class="btn" id="btnNovo" type="button">Atualizar painel</button></div>
 <div id="loader">Carregando dados…</div>
 <main id="app" hidden>
@@ -171,7 +175,7 @@ table.dt td.desc{min-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;lin
     <div class="more"><button class="btn" id="btnMore" style="background:var(--deep);color:var(--neon)">Mostrar mais 50</button></div>
   </section>
 
-  <p class="foot">Fonte: ANP, Dados Abertos (ISSM), arquivo incidentes.csv. Data usada: primeira observação do incidente (ou data de criação do registro quando ausente). “Tipo” e “Grupo econômico” são classificações derivadas a partir do nome da empresa e do texto da descrição, não campos oficiais da ANP: os registros já existentes mantêm a classificação original do analista e os registros novos são classificados automaticamente por palavras-chave; revise antes de uso regulatório. A descrição é exibida na íntegra, exatamente como publicada pela ANP. O último ano é parcial (listras).</p>
+  <p class="foot">Fonte: ANP, Dados Abertos (ISSM), arquivo incidentes.csv. Os incidentes recentes que ainda não foram publicados nesse arquivo vêm do painel Power BI público da ANP e aparecem marcados como “preliminar”; quando chegam ao CSV oficial, passam a ser exibidos a partir dele. Data usada: primeira observação do incidente (ou data de criação do registro quando ausente). “Tipo” e “Grupo econômico” são classificações derivadas a partir do nome da empresa e do texto da descrição, não campos oficiais da ANP: os registros já existentes mantêm a classificação original do analista e os registros novos são classificados automaticamente por palavras-chave; revise antes de uso regulatório. A descrição é exibida na íntegra, exatamente como publicada pela ANP. O último ano é parcial (listras).</p>
 </main>
 <div id="tip"></div>
 <script>
@@ -247,12 +251,21 @@ async function loadData(fileBuf){
   for(const s of [SRC,'dados.php?f=','dados/']){try{const r=await fetch(s+'classificacao.json',{cache:'no-cache'});if(r.ok&&(r.headers.get('content-type')||'').includes('json')){C=await r.json();break;}}catch(e){}}
   const v=STATUS&&STATUS.arquivos&&STATUS.arquivos['incidentes.csv']&&STATUS.arquivos['incidentes.csv'].hash;
   const buf=fileBuf||await getBuf(SRC+'incidentes.csv'+(v?(SRC.includes('?')?'&':'?')+'v='+v.slice(0,10):''),'incidentes.csv');
+  /* incidentes recentes do Power BI da ANP que ainda não estão no CSV oficial (opcional) */
+  let bi=null;
+  if(!fileBuf){const bs=STATUS&&STATUS.arquivos&&STATUS.arquivos['incidentes-bi.csv'];
+    if(bs&&bs.hash){try{const r=await fetch(SRC+'incidentes-bi.csv'+(SRC.includes('?')?'&':'?')+'v='+bs.hash.slice(0,10),{cache:'no-cache'});
+      if(r.ok)bi=parseCSV(decodeBuf(await r.arrayBuffer()));}catch(e){}}}
   $('#loader').textContent='Organizando registros…';await new Promise(r=>setTimeout(r,20));
-  return buildD(parseCSV(decodeBuf(buf)),C);
+  return buildD(parseCSV(decodeBuf(buf)),C,bi);
 }
-function buildD(rows,C){
+function buildD(rows,C,bi){
   if(rows.length<2)throw new Error('arquivo vazio');
   const h=rows[0].map(x=>NRM(x).replace(/[^a-z0-9]+/g,'_'));
+  /* linhas do Power BI vão depois das do CSV, reordenadas para as colunas do CSV: o CSV oficial prevalece */
+  const nOf=rows.length;
+  if(bi&&bi.length>1){const bh=bi[0].map(x=>NRM(x).replace(/[^a-z0-9]+/g,'_')),map=h.map(x=>bh.indexOf(x));
+    for(let k=1;k<bi.length;k++)rows.push(map.map(j=>j<0?'':bi[k][j]));}
   const col=(...res)=>{for(const re of res){const i=h.findIndex(x=>re.test(x));if(i>=0)return i;}return -1;};
   const I={n:col(/^numero$/),e:col(/^empresa/),c:col(/^cnpj/),dc:col(/criacao/),x:col(/^instalacao/),dp:col(/primeira_observacao/),
     fer:col(/feridos_graves/),fat:col(/fatalidades/),d:col(/descricao/)};
@@ -260,7 +273,7 @@ function buildD(rows,C){
   const g=v=>(v||'').trim();
   // nome mais recente de cada CNPJ (= “nome atual”)
   const cur={};
-  for(let k=1;k<rows.length;k++){const r=rows[k],cn=g(r[I.c]).replace(/\D/g,''),nm=g(r[I.e]);if(!cn||!nm)continue;
+  for(let k=1;k<nOf;k++){const r=rows[k],cn=g(r[I.c]).replace(/\D/g,''),nm=g(r[I.e]);if(!cn||!nm)continue;
     const dt=pdate(r[I.dc])||pdate(r[I.dp]),kk=dt?dt[0]*1e4+dt[1]*100+dt[2]:0;if(!cur[cn]||kk>=cur[cn][0])cur[cn]=[kk,nm];}
   const pools={g:[],e:[],t:[],i:[]},idx={g:new Map(),e:new Map(),t:new Map(),i:new Map()};
   const id=(p,v)=>{let j=idx[p].get(v);if(j===undefined){j=pools[p].length;pools[p].push(v);idx[p].set(v,j);}return j;};
@@ -272,10 +285,20 @@ function buildD(rows,C){
     if(s){gn=C.g[s[0]];en=C.e[s[1]];tn=C.t[s[2]];}
     else{en=(cn&&cur[cn]&&cur[cn][1])||raw||('Razão social não informada'+(cn?' (CNPJ '+cn+')':''));gn=grupoDe(raw||en);tn=tipoDe(desc,fer,fat);}
     const kk=dt[0]*1e4+dt[1]*100+dt[2];if(kk>mx)mx=kk;
-    out.push([dt[0],dt[1],dt[2],id('g',gn),id('e',en),id('t',tn),fer,fat,id('i',g(r[I.x])||'Não informada'),desc,n]);}
+    out.push([dt[0],dt[1],dt[2],id('g',gn),id('e',en),id('t',tn),fer,fat,id('i',g(r[I.x])||'Não informada'),desc,n,k>=nOf?1:0]);}
   if(!out.length)throw new Error('nenhum registro com data');
   const ms=String(mx);
   return{g:pools.g,e:pools.e,t:pools.t,i:pools.i,r:out,max:ms.slice(0,4)+'-'+ms.slice(4,6)+'-'+ms.slice(6,8)};
+}
+function avisos(){
+  if(!STATUS||!STATUS.arquivos)return;
+  const A=STATUS.arquivos,msg=[],dias=s=>s?(Date.now()-new Date(s))/864e5:Infinity;
+  const csvErr=Object.entries(A).filter(([n,a])=>n!=='incidentes-bi.csv'&&a.erro);
+  if(csvErr.length)msg.push(`Falha ao baixar ${csvErr.map(e=>e[0]).join(', ')} da ANP desde ${fmtDT(csvErr[0][1].erro_em)} (${csvErr[0][1].erro}); exibindo a última versão baixada.`);
+  const b=A['incidentes-bi.csv'];
+  if(b&&b.erro)msg.push(`Não foi possível consultar o painel Power BI da ANP (${b.erro}); os registros mais recentes podem estar faltando.`);
+  if(STATUS.verificado_em&&dias(STATUS.verificado_em)>1)msg.push(`A atualização automática não roda desde ${fmtDT(STATUS.verificado_em)}. Confira o Cron Job.`);
+  if(msg.length){$('#aviso').textContent='⚠ '+msg.join(' ');$('#aviso').hidden=false;}
 }
 function fmtDT(s){try{return new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});}catch(e){return s;}}
 
@@ -486,7 +509,7 @@ function sortedF(){
 function renderTable(){
   const arr=sortedF(),show=arr.slice(0,V.rows);
   $('#tbSub').textContent=`${fmt(F.length)} registros no filtro. Mostrando ${fmt(Math.min(V.rows,F.length))}, com a descrição completa.`;
-  $('#tbody').innerHTML=show.map(k=>{const r=R[k];return `<tr><td data-l="Data">${dstr(r)} <small style="color:var(--mut)">${esc(r[10])}</small></td><td data-l="Grupo">${esc(D.g[r[3]])}</td><td data-l="Empresa">${esc(D.e[r[4]])}</td><td data-l="Instalação">${esc(D.i[r[8]])}</td><td data-l="Tipo"><span class="pill"><i style="background:${tcol(D.t[r[5]])}"></i>${esc(D.t[r[5]])}</span></td><td class="num" data-l="Feridos graves">${r[6]||''}</td><td class="num" data-l="Fatalidades">${r[7]||''}</td><td class="desc" data-l="Descrição">${esc(r[9])}</td></tr>`;}).join('')||'<tr><td colspan="8" class="empty">Nenhum registro com os filtros atuais.</td></tr>';
+  $('#tbody').innerHTML=show.map(k=>{const r=R[k];return `<tr><td data-l="Data">${dstr(r)} <small style="color:var(--mut)">${esc(r[10])}</small>${r[11]?' <span class="prel" title="Registro do painel Power BI da ANP; ainda não publicado no CSV dos Dados Abertos">preliminar</span>':''}</td><td data-l="Grupo">${esc(D.g[r[3]])}</td><td data-l="Empresa">${esc(D.e[r[4]])}</td><td data-l="Instalação">${esc(D.i[r[8]])}</td><td data-l="Tipo"><span class="pill"><i style="background:${tcol(D.t[r[5]])}"></i>${esc(D.t[r[5]])}</span></td><td class="num" data-l="Feridos graves">${r[6]||''}</td><td class="num" data-l="Fatalidades">${r[7]||''}</td><td class="desc" data-l="Descrição">${esc(r[9])}</td></tr>`;}).join('')||'<tr><td colspan="8" class="empty">Nenhum registro com os filtros atuais.</td></tr>';
   $('#btnMore').style.display=F.length>V.rows?'':'none';
 }
 function renderChips(){
@@ -508,8 +531,8 @@ function update(keepOpen){
 }
 function csv(){
   const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const lines=['Número;Data;Grupo econômico;Empresa;Instalação;Tipo;Feridos graves;Fatalidades;Descrição'];
-  for(const k of F){const r=R[k];lines.push([q(r[10]),dstr(r),q(D.g[r[3]]),q(D.e[r[4]]),q(D.i[r[8]]),q(D.t[r[5]]),r[6],r[7],q(r[9])].join(';'));}
+  const lines=['Número;Data;Grupo econômico;Empresa;Instalação;Tipo;Feridos graves;Fatalidades;Descrição;Fonte'];
+  for(const k of F){const r=R[k];lines.push([q(r[10]),dstr(r),q(D.g[r[3]]),q(D.e[r[4]]),q(D.i[r[8]]),q(D.t[r[5]]),r[6],r[7],q(r[9]),r[11]?'Power BI ANP (preliminar)':'Dados Abertos ANP'].join(';'));}
   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='incidentes_ANP_filtrado.csv';document.body.appendChild(a);a.click();a.remove();
 }
@@ -530,7 +553,9 @@ function boot(){
   maxKey=key(R[0]);
   S.from=minY;S.to=maxY;
   const mxd=new Date(D.max+'T00:00:00');
-  $('#sub').textContent=`${fmt(R.length)} registros, de ${minY} a ${maxY}. Dados até ${mxd.toLocaleDateString('pt-BR')}. Fonte: ANP, Dados Abertos (ISSM).`+(STATUS&&STATUS.verificado_em?` Última verificação automática: ${fmtDT(STATUS.verificado_em)}.`:'');
+  const nPrel=R.reduce((a,r)=>a+r[11],0);
+  $('#sub').textContent=`${fmt(R.length)} registros, de ${minY} a ${maxY}. Dados até ${mxd.toLocaleDateString('pt-BR')}. Fonte: ANP, Dados Abertos (ISSM)`+(nPrel?` + ${fmt(nPrel)} registros preliminares do painel Power BI da ANP`:'')+'.'+(STATUS&&STATUS.verificado_em?` Última verificação automática: ${fmtDT(STATUS.verificado_em)}.`:'');
+  avisos();
   const ys=[];for(let y=minY;y<=maxY;y++)ys.push(y);
   const opt=ys.map(y=>`<option value="${y}">${y}</option>`).join('');$('#yFrom').innerHTML=opt;$('#yTo').innerHTML=opt;
   $('#yFrom').onchange=e=>{S.from=+e.target.value;if(S.to<S.from)S.to=S.from;update();};
