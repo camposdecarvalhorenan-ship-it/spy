@@ -11,6 +11,7 @@ $permitidos = [
   'incidentes-classificacao.csv' => 'text/csv; charset=utf-8',
   'incidentes-substancias.csv'   => 'text/csv; charset=utf-8',
   'incidentes-feridos.csv'       => 'text/csv; charset=utf-8',
+  'incidentes-bi.csv'            => 'text/csv; charset=utf-8',
 ];
 $f = (string)($_GET['f'] ?? '');
 $arq = $f === 'classificacao.json'
