@@ -12,7 +12,7 @@ nele são buscados no painel Power BI público da ANP e aparecem como **prelimin
 | `index.php` | Pede a senha e abre o painel |
 | `auth.php` | Controle de acesso (guarda só o *hash* da senha) |
 | `painel.html` | O painel (não abre direto pelo navegador) |
-| `atualizar.php` | Baixa os CSVs da ANP e os incidentes recentes do Power BI da ANP (rodado pelo Cron Job) |
+| `atualizar.php` | Baixa os CSVs da ANP e os incidentes recentes (com seus tipos) do Power BI da ANP (rodado pelo Cron Job) |
 | `dados.php` | Entrega os dados ao painel, só para quem entrou com a senha |
 | `dados/classificacao.json` | Tipo e Grupo econômico dos registros já classificados |
 | `.htaccess` | Compactação e proteção de arquivos internos |
@@ -54,7 +54,8 @@ Os dados da ANP não são afetados.
 ## Power BI da ANP (registros preliminares)
 
 - O `atualizar.php` consulta o painel público da ANP (`PBI_LINK`) e pega os incidentes dos últimos
-  `PBI_DIAS` dias (90). Os que ainda não estão no `incidentes.csv` são gravados em `painel-dados/incidentes-bi.csv`.
+  `PBI_DIAS` dias (90). Os que ainda não estão no `incidentes.csv` são gravados em `painel-dados/incidentes-bi.csv`,
+  e os tipos deles em `painel-dados/incidentes-bi-tipo.csv`.
 - Só são buscados os campos que já são públicos no CSV (número, empresa, CNPJ, instalação, data,
   feridos graves, fatalidades e descrição).
 - Quando o incidente chega ao CSV oficial, ele sai do arquivo do Power BI e passa a vir do CSV.
@@ -68,4 +69,11 @@ Os dados da ANP não são afetados.
 - O painel confere novidades a cada 30 minutos e mostra o aviso “Há dados novos”.
 - O painel mostra um aviso quando algum download falhou ou quando o Cron Job não roda há mais de 1 dia.
 - A descrição de cada incidente é exibida completa, como publicada pela ANP.
-- “Tipo” e “Grupo econômico” não são campos oficiais da ANP: registros novos são classificados por palavras-chave.
+- **Tipologia**: o painel usa a tipologia oficial da ANP (`incidentes-tipo.csv` e, para os registros
+  preliminares, os tipos vindos do Power BI). Quando um incidente tem vários tipos, vale o **pior caso**:
+  maior gravidade da ANP (Grave > Moderado > Leve), depois acidente antes de quase acidente, depois a
+  ordem das categorias. Fatalidades e feridos graves informados no incidente também contam.
+  A tabela mostra o tipo escolhido e, ao passar o mouse em “+N tipo(s)”, todos os tipos do incidente.
+- A “Categoria” agrupa os tipos oficiais para os gráficos (o mapa fica em `TIPO_MAP`, no `painel.html`).
+  Um tipo novo que a ANP criar entra automaticamente, com a categoria deduzida pelo nome.
+- “Grupo econômico” não é campo oficial da ANP: é deduzido do nome da empresa.
