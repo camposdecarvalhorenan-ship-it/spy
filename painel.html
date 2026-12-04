@@ -348,7 +348,8 @@ function avisos(){
   if(csvErr.length)msg.push(`Falha ao baixar ${csvErr.map(e=>e[0]).join(', ')} da ANP desde ${fmtDT(csvErr[0][1].erro_em)} (${csvErr[0][1].erro}); exibindo a última versão baixada.`);
   const b=A['incidentes-bi.csv'];
   if(b&&b.erro)msg.push(`Não foi possível consultar o painel Power BI da ANP (${b.erro}); os registros mais recentes podem estar faltando.`);
-  if(STATUS.verificado_em&&dias(STATUS.verificado_em)>1)msg.push(`A atualização automática não roda desde ${fmtDT(STATUS.verificado_em)}. Confira o Cron Job.`);
+  const ult=STATUS.cron_em||STATUS.verificado_em;
+  if(ult&&dias(ult)>1)msg.push(`A atualização automática (Cron Job) não roda desde ${fmtDT(ult)}. Confira o Cron Job no hPanel.`);
   if(msg.length){$('#aviso').textContent='⚠ '+msg.join(' ');$('#aviso').hidden=false;}
 }
 function fmtDT(s){try{return new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});}catch(e){return s;}}
