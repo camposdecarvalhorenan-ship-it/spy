@@ -44,7 +44,10 @@ const PBI_CAMPOS_TIPO = [
 date_default_timezone_set('America/Sao_Paulo');
 set_time_limit(600);
 
-if (PHP_SAPI !== 'cli') {
+// Acesso pelo navegador = há uma requisição HTTP. O Cron da Hostinger pode rodar o PHP como CGI
+// (PHP_SAPI = 'cgi-fcgi'), sem requisição HTTP: nesse caso não se pede a chave.
+$viaWeb = PHP_SAPI !== 'cli' && isset($_SERVER['REQUEST_METHOD']);
+if ($viaWeb) {
     if (!hash_equals(CHAVE, (string)($_GET['chave'] ?? '')) || CHAVE === 'troque-esta-chave') {
         http_response_code(403);
         exit("Acesso negado. Defina a CHAVE no arquivo e use ?chave=...\n");
@@ -142,6 +145,8 @@ try {
 $status['bi_ok'] = !isset($status['arquivos']['incidentes-bi.csv']['erro']);
 
 $status['verificado_em'] = $agora;
+$status['origem'] = $viaWeb ? 'navegador' : 'cron';
+if (!$viaWeb) $status['cron_em'] = $agora;
 $alts = array_filter(array_column($status['arquivos'], 'alterado_em'));
 $status['alterado_em'] = $alts ? max($alts) : null;
 $status['ok'] = $erros === 0;

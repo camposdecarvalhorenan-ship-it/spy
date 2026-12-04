@@ -45,6 +45,9 @@ Mantenha o repositório **privado**.
    - Minuto `0`, Hora `3,9,15,21`, demais `*`
      (o cron da Hostinger usa UTC: equivale a 0h, 6h, 12h e 18h de Brasília)
    - Use **Ver saída** para conferir cada execução.
+   - Se a saída mostrar “Acesso negado”, o arquivo publicado é antigo: o script atual roda sem chave
+     quando é chamado pelo Cron (também no modo CGI que a Hostinger usa).
+   - Alternativa, tipo **Personalizado**: `curl -s "https://SEUDOMINIO/atualizar.php?chave=SUA_CHAVE"`
 
 ## Atualizar o painel depois
 
